@@ -483,6 +483,95 @@ $\mathrm{LOQ} = 10\,\sigma_{\mathrm{blank}}/|S|$. From the calibration
 itself (ICH Q2), $\mathrm{LOD} = 3.3\,s_{y/x}/|S|$ and
 $\mathrm{LOQ} = 10\,s_{y/x}/|S|$ with $s_{y/x} = \sqrt{\mathrm{RSS}/(n-2)}$.
 
+## 16. Outlier diagnostics (Hotelling T², Q)
+
+With a PCA model of $A$ components (scores $t_{ia}$, eigenvalues $\lambda_a$ of
+the mean-centred data, $n$ spectra):
+$T^2_i = \sum_a t_{ia}^2 / s_a^2$ with $s_a^2 = \lambda_a/(n-1)$, and
+$Q_i = \lVert x_i - \hat x_i \rVert^2$, the squared residual after
+reconstruction from $A$ components. Limits:
+$T^2_\mathrm{lim} = \frac{A(n-1)}{n-A} F_{A,n-A;\alpha}$ and the
+Jackson–Mudholkar limit
+$Q_\mathrm{lim} = \theta_1\left[\frac{z_\alpha\sqrt{2\theta_2 h_0^2}}{\theta_1} + 1 + \frac{\theta_2 h_0(h_0-1)}{\theta_1^2}\right]^{1/h_0}$,
+$\theta_j = \sum_{a>A}\lambda_a^{\,j}$ (with $\lambda$ the covariance
+eigenvalues), $h_0 = 1 - 2\theta_1\theta_3/(3\theta_2^2)$. For $n \le 60$
+each spectrum is projected onto a model built from the other $m = n-1$ spectra
+(leave-one-out), with $T^2_\mathrm{lim} = \frac{A(m^2-1)}{m(m-A)}F_{A,m-A;\alpha}$
+and $Q_\mathrm{lim}$ the median of the leave-one-out limits.
+
+## 17. Hierarchical clustering
+
+Distances: Euclidean $d_{ij} = \lVert x_i - x_j \rVert$, or correlation
+$d_{ij} = 1 - r_{ij}$. Agglomeration by the Lance–Williams update; Ward's
+method merges the pair with the smallest increase in within-cluster sum of
+squares (on squared Euclidean distances, merge heights reported as
+$\sqrt{\cdot}$), average linkage uses the mean and complete linkage the largest
+member distance. The tree is cut into $k$ clusters at the $k-1$ highest merges.
+
+## 18. Unmixing
+
+**NNLS.** $\min_c \lVert y - Sc \rVert^2$ subject to $c \ge 0$, by the
+Lawson–Hanson active-set algorithm; with *offset*, two extra columns (+1, −1)
+allow a constant of either sign. Shares are $c_j/\sum_k c_k$; fit quality is
+$R^2 = 1 - \mathrm{RSS}/\sum (y - \bar y)^2$.
+
+**MCR-ALS.** $X \approx C S^\top$ with $C, S \ge 0$. Initial $S$ from $k$
+mutually dissimilar rows (the strongest spectrum first, then each time the
+spectrum with the smallest maximum $|\cos|$ to those already chosen); then
+alternately $C \leftarrow \mathrm{NNLS}(S, X)$ and
+$S \leftarrow \mathrm{NNLS}(C, X^\top)$, each row of $S$ scaled to a maximum
+of 1, until the lack of fit
+$\mathrm{LOF} = 100\sqrt{\sum (X - CS^\top)^2 / \sum X^2}$ % changes by less
+than $10^{-6}$ or after 200 iterations.
+
+## 19. Band tracking
+
+In the window $[x_a, x_b]$: height $h = \max y$; area by the trapezoid rule;
+position from the vertex of a least-squares parabola through the points
+within ± the half-width of the maximum (set automatically unless given); FWHM
+between the two half-height crossings, linearly interpolated. Group means ±
+SD/SEM are fitted against the series value with the models of §8; LOD/LOQ as
+in §9 and §15.
+
+## 20. SERS enhancement factor
+
+$\mathrm{EF} = \dfrac{I_\mathrm{SERS}/(c_\mathrm{SERS}P_\mathrm{SERS}t_\mathrm{SERS})}{I_\mathrm{RS}/(c_\mathrm{RS}P_\mathrm{RS}t_\mathrm{RS})}$
+(analytical EF; Le Ru *et al.*, 2007), with $I$ the band height or area of
+the processed spectrum (group mean when a group is chosen) and
+$\sigma_\mathrm{EF}/\mathrm{EF} = \sqrt{(\sigma_S/I_S)^2 + (\sigma_R/I_R)^2}$.
+
+## 21. Raman maps
+
+Each pixel spectrum is processed with the current pipeline; the pixel value is
+the band height, area, ratio, total (trapezoid) intensity, or the score on the
+first principal component of the mean-centred pixel spectra. Uniformity:
+$\mathrm{RSD} = 100\,\sigma/\bar v$ % over all pixels.
+
+## 22. Binding kinetics (1:1 model)
+
+Association ($t_0 \le t < t_1$):
+$R(t) = R_0 + R_\mathrm{eq}\left[1 - e^{-k_\mathrm{obs}(t-t_0)}\right]$;
+dissociation ($t_1 \le t \le t_2$):
+$R(t) = R_\infty + (R_1 - R_\infty)\,e^{-k_d(t-t_1)}$, with
+$R_\infty = R_0$ when the response returns to the starting level. Each phase
+is fitted by Levenberg–Marquardt. $k_a$ is the slope of a weighted linear fit
+of $k_\mathrm{obs} = k_a C + k_d$ (C in M); $k_d$ is the mean ± SD of the
+dissociation fits; $K_D = k_d/k_a$ with
+$\sigma_{K_D}/K_D = \sqrt{(\sigma_{k_d}/k_d)^2 + (\sigma_{k_a}/k_a)^2}$.
+Steady state: $R_\mathrm{eq} = R_\mathrm{max}C/(K_D + C)$.
+
+## 23. Custom equations
+
+The typed expression is tokenised and parsed by a recursive-descent parser
+that accepts only numbers, $x$, parameter names, $+\,-\,\times\,/\,$^ and
+parentheses, and the functions exp, ln, log₁₀, sqrt, sin, cos, tan, their
+inverses and hyperbolic forms, abs, pow, min, max and erf (Abramowitz–Stegun
+7.1.26). Powers bind tighter than a leading minus ($-x^2 = -(x^2)$). The model
+is fitted by Levenberg–Marquardt from the user's start values (1 otherwise)
+and from 40 further deterministic pseudo-random starts spread over the scales
+of $x$ and $y$; the lowest (weighted) residual sum of squares is kept.
+Uncertainties as in §8.
+
 ---
 
 ## Reporting checklist
@@ -497,6 +586,9 @@ For reproducibility, a methods section should state:
 6. Peak detection minimum prominence, and the band library used for assignment.
 7. Fit model, whether it was weighted, the parameters with their standard errors, and R² (or reduced χ²).
 8. Any shift correction, excluded regions and derivative order/window.
+9. For chemometrics: the region, number of components, distance and linkage
+   (clustering), confidence level (outlier limits), and the reference spectra
+   used for unmixing.
 
 **File ▾ → Methods text** writes most of this from the settings in use.
 
@@ -516,3 +608,10 @@ For reproducibility, a methods section should state:
 - Talari, A. C. S., Movasaghi, Z., Rehman, S. & Rehman, I. U. (2015). Raman spectroscopy of biological tissues. *Applied Spectroscopy Reviews*, 50(1), 46–111.
 - Nowakowska, A. M., Pieczara, A., Korona, W., Borek-Dorosz, A., Adamczyk, A., Dawiec, P., Leszczenko, P., Orleanska, J., Machalska, E., Orzechowska, B., Orzechowska, S., Brzozowski, K., Krynicka, W., Majzner, K., Malek, K. & Baranska, M. (2025). The Raman map of the human cell. *Analytical Chemistry*, 97, 16374–16382. https://doi.org/10.1021/acs.analchem.5c02035 (CC BY 4.0)
 - Marquardt, D. W. (1963). An algorithm for least-squares estimation of nonlinear parameters. *Journal of the Society for Industrial and Applied Mathematics*, 11(2), 431–441.
+- Jackson, J. E. & Mudholkar, G. S. (1979). Control procedures for residuals associated with principal component analysis. *Technometrics*, 21(3), 341–349.
+- Ward, J. H. (1963). Hierarchical grouping to optimize an objective function. *Journal of the American Statistical Association*, 58(301), 236–244.
+- Lawson, C. L. & Hanson, R. J. (1974). *Solving Least Squares Problems*. Prentice-Hall.
+- de Juan, A. & Tauler, R. (2021). Multivariate curve resolution: 50 years addressing the mixture analysis problem – a review. *Analytica Chimica Acta*, 1145, 59–78.
+- Le Ru, E. C., Blackie, E., Meyer, M. & Etchegoin, P. G. (2007). Surface enhanced Raman scattering enhancement factors: a comprehensive study. *Journal of Physical Chemistry C*, 111(37), 13794–13803.
+- Karlsson, R., Michaelsson, A. & Mattsson, L. (1991). Kinetic analysis of monoclonal antibody-antigen interactions with a new biosensor based analytical system. *Journal of Immunological Methods*, 145(1–2), 229–240.
+- Abramowitz, M. & Stegun, I. A. (1964). *Handbook of Mathematical Functions*. National Bureau of Standards.

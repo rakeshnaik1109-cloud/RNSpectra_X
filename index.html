@@ -33,8 +33,8 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-<link href="css/style.css?v=202611040616" rel="stylesheet"/>
-<link href="css/layout.css?v=202611040616" rel="stylesheet"/>
+<link href="css/style.css?v=202612212201" rel="stylesheet"/>
+<link href="css/layout.css?v=202612212201" rel="stylesheet"/>
 
 <style>
 /* Panel-specific fine-tuning that isn't (and shouldn't be) in the shared
@@ -113,6 +113,9 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
           <button type="button" class="rx-menu-item" onclick="saveProject()" title="Save everything — spectra, settings, groups, annotations — as one .rnsx project file">💾 Save project (.rnsx)</button>
           <button type="button" class="rx-menu-item" onclick="openProjectDialog()" title="Open a .rnsx project file">📂 Open project…</button>
           <button type="button" class="rx-menu-item" onclick="showMethodsText()" title="Write a Methods paragraph from the current settings">📝 Methods text</button>
+          <button type="button" class="rx-menu-item" onclick="downloadReportPDF()" title="Figure, results, statistics, Methods text and references in one PDF">📄 Report as PDF</button>
+          <button type="button" class="rx-menu-item" onclick="downloadReportWord()" title="The same report as a Word document (.doc) you can edit">📝 Report as Word</button>
+          <button type="button" class="rx-menu-item" onclick="showFigureComposer()" title="Combine any of the plots into one figure with (a), (b), (c) panel labels">🧩 Compose multi-panel figure…</button>
           <button type="button" class="rx-menu-item" onclick="showCitation()" title="How to cite RNSpectraX: APA and BibTeX with the DOI">📑 Cite RNSpectraX</button>
         </div>
       </details>
@@ -613,6 +616,15 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                 <div class="field"><label>Y Scale Divisor</label><input type="number" id="yDivisor" value="1" min="0.0001" step="any" onchange="if(document.getElementById('plot-wrapper').data) plotSpectrum();" title="e.g. 1000 to show 5000 as 5, with ×10³ auto-added to the Y label"/></div>
                 </div>
               </details>
+              <div style="font-size:11px;font-weight:700;color:var(--label);margin:12px 0 8px;">▤ Stacked panels &amp; broken axis</div>
+              <div class="toggles" style="flex-wrap:wrap;gap:10px;">
+                <label class="toggle-item" title="Each curve (with its band and fit) in its own panel, all sharing the X axis"><input type="checkbox" id="stackPanels" onchange="triggerInteractiveReplotStyleOnly('ocean')">Stack curves in separate panels</label>
+                <label class="toggle-item" title="Cut out a range of Y values so a tall band and small features can both be read"><input type="checkbox" id="yBreakOn" onchange="triggerInteractiveReplotStyleOnly('ocean')">Break the Y axis</label>
+              </div>
+              <div class="grid" style="margin-top:6px;">
+                <div class="field"><label>Break from (Y)</label><input type="number" id="yBreakFrom" step="any" placeholder="e.g. 500" onchange="triggerInteractiveReplotStyleOnly('ocean')"/></div>
+                <div class="field"><label>Break to (Y)</label><input type="number" id="yBreakTo" step="any" placeholder="e.g. 3000" onchange="triggerInteractiveReplotStyleOnly('ocean')"/></div>
+              </div>
               <div class="toggles" style="flex-wrap:wrap;gap:10px;margin-top:10px;">
                 <label class="toggle-item"><input type="checkbox" id="xGrid" checked onchange="triggerInteractiveReplotStyleOnly('ocean')">X Grid Lines</label>
                 <label class="toggle-item"><input type="checkbox" id="yGrid" checked onchange="triggerInteractiveReplotStyleOnly('ocean')">Y Grid Lines</label>
@@ -748,6 +760,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                     <option value="Pigments">Pigments</option>
                     <option value="Vitamins">Vitamins</option>
                     <option value="Peptides">Peptides</option>
+                    <option value="mine">📚 My library only</option>
                   </select>
                 </div>
                 <div class="field"><label>Show top</label><input type="number" id="idTopN" value="10" min="1" max="50" step="1"/></div>
@@ -759,6 +772,22 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
               </div>
               <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runIdentify()">🔍 Identify</button>
               <span id="idStatus" style="font-size:12px;color:var(--muted);"></span>
+              <details class="adv-fold" style="margin-top:12px;">
+                <summary>📚 My reference library — add your own standards</summary>
+                <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Measured a pure standard? Choose it above in <i>Spectrum to identify</i>, name it and add it: Identify then matches against your references too. Stored in this browser; export it to share.</div>
+                <div class="grid">
+                  <div class="field" style="grid-column:span 2"><label>Name</label><input type="text" id="libName" placeholder="e.g. Glucose 1 M"/></div>
+                  <div class="field"><label>Category</label><input type="text" id="libCategory" placeholder="e.g. Sugars"/></div>
+                  <div class="field"><label>Laser (nm)</label><input type="text" id="libLaser" placeholder="e.g. 785"/></div>
+                  <div class="field" style="grid-column:span 2"><label>Notes</label><input type="text" id="libNote" placeholder="substrate, concentration, settings…"/></div>
+                </div>
+                <div class="toggles" style="margin-top:8px;"><label class="toggle-item"><input type="checkbox" id="idIncludeMine" checked>Include my library when identifying</label></div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+                  <button class="btn btn-outline btn-sm" onclick="addToUserLibrary()">＋ Add to my library</button>
+                  <button class="btn btn-outline btn-sm" onclick="showUserLibrary()">Manage / export…</button>
+                  <span id="libCount" style="font-size:11px;color:var(--hint);"></span>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -776,6 +805,12 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                   <option value="ratio">Band ratio / area + statistics</option>
                   <option value="pca">PCA (principal components)</option>
                   <option value="diff">Difference spectrum (A − B)</option>
+                  <option value="outlier">Outlier check (T² / Q)</option>
+                  <option value="hca">Clustering (dendrogram)</option>
+                  <option value="unmix">Unmixing (components in a mixture)</option>
+                  <option value="track">Band tracking vs concentration / time</option>
+                  <option value="ef">SERS enhancement factor</option>
+                  <option value="map">Raman / SERS map</option>
                 </select>
               </div>
 
@@ -835,6 +870,89 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                 <div class="toggles" style="margin-top:8px;"><label class="toggle-item"><input type="checkbox" id="rtDiffShowMeans" checked>Show A and B above the difference</label></div>
                 <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runDifferenceSpectrum()">➖ Compute difference</button>
               </div>
+
+              <div id="rtPane_outlier" style="display:none;margin-top:10px;">
+                <div class="info-box">Flags spectra that do not fit with the rest before you average or classify them: <b>T²</b> (unusually far from the centre of the PCA model) and <b>Q</b> (a feature the others do not have — a cosmic ray, burn mark, substrate band).</div>
+                <div class="grid">
+                  <div class="field"><label>PCA components</label><input type="number" id="rtOutA" value="2" min="1" max="10"/></div>
+                  <div class="field"><label>Confidence</label><select id="rtOutConf"><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></div>
+                  <div class="field"><label>Region from (blank = all)</label><input type="number" id="rtOutLo" step="any"/></div>
+                  <div class="field"><label>Region to</label><input type="number" id="rtOutHi" step="any"/></div>
+                </div>
+                <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runOutlierCheck()">🚩 Check for outliers</button>
+              </div>
+
+              <div id="rtPane_hca" style="display:none;margin-top:10px;">
+                <div class="info-box">Groups spectra by similarity without using your group names, shown as a dendrogram and a similarity map. If each cluster holds one group, the groups are spectrally distinct.</div>
+                <div class="grid">
+                  <div class="field"><label>Linkage</label><select id="rtHcaMethod"><option value="ward" selected>Ward</option><option value="average">Average</option><option value="complete">Complete</option></select></div>
+                  <div class="field"><label>Distance</label><select id="rtHcaDist"><option value="euclid" selected>Euclidean</option><option value="corr">Correlation (1 − r)</option></select></div>
+                  <div class="field"><label>Number of clusters</label><input type="number" id="rtHcaK" value="2" min="1" max="20"/></div>
+                  <div class="field"><label>Region from (blank = all)</label><input type="number" id="rtHcaLo" step="any"/></div>
+                  <div class="field"><label>Region to</label><input type="number" id="rtHcaHi" step="any"/></div>
+                </div>
+                <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runClustering()">🌳 Cluster spectra</button>
+              </div>
+
+              <div id="rtPane_unmix" style="display:none;margin-top:10px;">
+                <div class="info-box">How much of each pure component is in a mixture. <b>Known components:</b> tick the reference spectra and fit the mixture as a non-negative sum of them. <b>Unknown components (MCR-ALS):</b> resolve the spectra into a chosen number of non-negative components without references.</div>
+                <div class="field"><label>Method</label><select id="rtUnmixMode" onchange="document.getElementById('rtUnmixKnown').style.display=this.value==='mcr'?'none':'block';document.getElementById('rtUnmixMcr').style.display=this.value==='mcr'?'block':'none'"><option value="nnls" selected>Known components (non-negative least squares)</option><option value="mcr">Unknown components (MCR-ALS)</option></select></div>
+                <div id="rtUnmixKnown">
+                  <div class="field" style="margin-top:8px;"><label>Reference spectra (pure components)</label><div id="rtUnmixComps" class="toggles" style="flex-wrap:wrap;gap:6px 12px;"></div></div>
+                  <div class="field" style="margin-top:8px;"><label>Mixture</label><select id="rtUnmixTarget" onmousedown="refreshRamanToolTargets()" onfocus="refreshRamanToolTargets()"><option value="">Load spectra first</option></select></div>
+                  <div class="toggles" style="margin-top:8px;"><label class="toggle-item"><input type="checkbox" id="rtUnmixOffset" checked>Allow a constant offset</label></div>
+                </div>
+                <div id="rtUnmixMcr" style="display:none;margin-top:8px;"><div class="field"><label>Number of components</label><input type="number" id="rtUnmixK" value="2" min="1" max="8"/></div></div>
+                <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runUnmixing()">🧪 Unmix</button>
+              </div>
+
+              <div id="rtPane_track" style="display:none;margin-top:10px;">
+                <div class="info-box">Follows one band through a series — position, height, area or width vs concentration, time or temperature read from the group names — with a calibration fit, sensitivity, LOD and LOQ.</div>
+                <div class="grid">
+                  <div class="field"><label>Band window from</label><input type="number" id="rtTrkLo" value="990" step="any"/></div>
+                  <div class="field"><label>to</label><input type="number" id="rtTrkHi" value="1020" step="any"/></div>
+                  <div class="field"><label>Plot</label><select id="rtTrkMetric" onchange="renderBandTracking()"><option value="position">Position</option><option value="height" selected>Height</option><option value="area">Area</option><option value="fwhm">FWHM</option></select></div>
+                  <div class="field"><label>Fit</label><select id="rtTrkFit" onchange="renderBandTracking()"><option value="none">None</option><option value="linear" selected>Linear (sensitivity, LOD)</option><option value="log">Logarithmic</option><option value="langmuir">Langmuir</option><option value="exp">Exponential</option><option value="poly">Polynomial</option></select></div>
+                  <div class="field"><label>Series variable</label><input type="text" id="rtTrkXName" value="Concentration" onchange="renderBandTracking()"/></div>
+                  <div class="field"><label>Unit</label><input type="text" id="rtTrkUnit" placeholder="e.g. mM, min, °C" onchange="renderBandTracking()"/></div>
+                  <div class="field"><label>Error bars</label><select id="rtTrkErr" onchange="renderBandTracking()"><option value="sd" selected>± SD</option><option value="sem">± SEM</option></select></div>
+                  <div class="field"><label>Parabola half-width</label><input type="number" id="rtTrkHW" step="any" min="0" placeholder="auto"/></div>
+                </div>
+                <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runBandTracking()">📈 Track band</button>
+              </div>
+
+              <div id="rtPane_ef" style="display:none;margin-top:10px;">
+                <div class="info-box">Analytical SERS enhancement factor, EF = (I<sub>SERS</sub>/c<sub>SERS</sub>) / (I<sub>RS</sub>/c<sub>RS</sub>), from a SERS spectrum and a normal-Raman spectrum of the same molecule.</div>
+                <div class="grid">
+                  <div class="field" style="grid-column:span 2"><label>SERS spectrum</label><select id="rtEfSers" onmousedown="refreshRamanToolTargets()" onfocus="refreshRamanToolTargets()"><option value="">Load spectra first</option></select></div>
+                  <div class="field" style="grid-column:span 2"><label>Normal-Raman reference</label><select id="rtEfRef" onmousedown="refreshRamanToolTargets()" onfocus="refreshRamanToolTargets()"><option value="">Load spectra first</option></select></div>
+                  <div class="field"><label>Band (position or range)</label><input type="text" id="rtEfBand" value="1075"/></div>
+                  <div class="field"><label>± window</label><input type="number" id="rtEfWin" value="15" step="any"/></div>
+                  <div class="field"><label>Measure</label><select id="rtEfMetric"><option value="height" selected>Height</option><option value="area">Area</option></select></div>
+                  <div class="field"><label>c SERS</label><input type="number" id="rtEfCs" step="any" placeholder="e.g. 1e-6"/></div>
+                  <div class="field"><label>c reference (same unit)</label><input type="number" id="rtEfCr" step="any" placeholder="e.g. 0.1"/></div>
+                  <div class="field"><label>Power SERS (mW)</label><input type="number" id="rtEfPs" value="1" step="any"/></div>
+                  <div class="field"><label>Time SERS (s)</label><input type="number" id="rtEfTs" value="1" step="any"/></div>
+                  <div class="field"><label>Power reference (mW)</label><input type="number" id="rtEfPr" value="1" step="any"/></div>
+                  <div class="field"><label>Time reference (s)</label><input type="number" id="rtEfTr" value="1" step="any"/></div>
+                </div>
+                <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runSersEF()">✴ Calculate EF</button>
+              </div>
+
+              <div id="rtPane_map" style="display:none;margin-top:10px;">
+                <div class="info-box">A Raman or SERS map: one spectrum per (x, y) position. Every spectrum is processed like the plot, then one value per pixel is shown as a heat map, with its uniformity (RSD). Formats: four columns <i>X, Y, Raman shift, intensity</i> (Renishaw WiRE and most text exports), or a table of <i>x, y, intensities</i> under a row of Raman shifts (Horiba LabSpec, WITec).</div>
+                <div class="field"><label>Map file</label><input type="file" id="rtMapFile" accept=".txt,.csv,.dat,.tsv" onchange="loadRamanMapFile(event)"/></div>
+                <div id="rtMapInfo" style="font-size:11px;color:var(--muted);margin:4px 0 6px;"></div>
+                <div class="grid">
+                  <div class="field"><label>Map</label><select id="rtMapMetric"><option value="height" selected>Band height</option><option value="area">Band area</option><option value="ratio">Band ratio A / B</option><option value="total">Total intensity</option><option value="pc1">PC1 score</option></select></div>
+                  <div class="field"><label>Colours</label><select id="rtMapColors"><option value="Viridis" selected>Viridis</option><option value="Hot">Hot</option><option value="Jet">Jet</option><option value="RdBu">Red–blue</option><option value="Greys">Greys</option></select></div>
+                  <div class="field"><label>Band A</label><input type="text" id="rtMapBandA" value="1004"/></div>
+                  <div class="field"><label>Band B (ratio)</label><input type="text" id="rtMapBandB" value="1450"/></div>
+                  <div class="field"><label>± window</label><input type="number" id="rtMapWin" value="15" step="any"/></div>
+                  <div class="field"><label>Ratio of</label><select id="rtMapRatioMetric"><option value="height" selected>Heights</option><option value="area">Areas</option></select></div>
+                </div>
+                <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runRamanMap()">🗺 Draw map</button>
+              </div>
             </div>
           </div>
 
@@ -848,6 +966,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
           <details class="rx-menu">
             <summary class="btn btn-secondary" title="Download the figure or its data">↓ Export ▾</summary>
             <div class="rx-menu-pop">
+              <button class="btn btn-outline btn-sm" onclick="showFigureComposer()" title="Combine this plot with others into one figure with (a), (b), (c) labels">🧩 Multi-panel figure…</button>
               <div class="download-group">
                 <button class="btn btn-secondary" onclick="downloadPlot()">↓ Image</button>
                 <select id="downloadFormat"><option value="png">.png</option><option value="jpeg">.jpg</option><option value="tiff">.tiff</option><option value="svg">.svg</option></select>
@@ -974,6 +1093,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
             <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecFit')">③ Fitting</button>
             <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecStyle')">④ Style &amp; Export</button>
             <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecDip')">⑤ Resonance</button>
+            <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecKin')">⑥ Kinetics</button>
           </div>
 
           <!-- ① DATA INPUT -->
@@ -1162,10 +1282,17 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                     <option value="lorentzian">Lorentzian peak</option>
                     <option value="langmuir">Langmuir binding</option>
                     <option value="hill">Hill binding</option>
+                    <option value="custom">Custom equation…</option>
                   </select>
                 </div>
                 <div class="field" id="fitOrderWrap" style="display:none"><label>Poly Order</label><input type="number" id="fitOrder" value="2" min="2" max="10"/></div>
                 <div class="field" style="display:none;"><label>Fit Color</label><input type="color" id="fitColor" value="#dc2626"/></div>
+              </div>
+              <div id="fitCustomWrap" style="display:none;margin-top:8px;">
+                <div class="field"><label>Equation y =</label><input type="text" id="fitCustomEq" value="A*exp(-x/t1) + c" spellcheck="false" oninput="customEqPreview()" placeholder="A*exp(-x/t1) + B*exp(-x/t2) + c"/></div>
+                <div class="field" style="margin-top:6px;"><label>Start values (optional)</label><input type="text" id="fitCustomP0" value="" spellcheck="false" placeholder="A=1, t1=10, c=0"/></div>
+                <div id="fitCustomInfo" style="font-size:12px;margin-top:4px;opacity:.85"></div>
+                <div style="font-size:12px;opacity:.75;margin-top:2px;">Use x, any parameter names, numbers, + − * / ^ ( ) and exp, ln (natural), log (base 10), sqrt, sin, cos, tan, abs, pow, erf, pi, e. Write multiplication with *. Good start values help when the model has several terms.</div>
               </div>
               <div class="toggles" style="margin-top:8px;">
                 <label class="toggle-item"><input type="checkbox" id="fitAll">Fit all datasets</label>
@@ -1426,6 +1553,15 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                 <div class="field"><label>Y Scale Divisor</label><input type="number" id="xyYDivisor" value="1" min="0.0001" step="any" onchange="if(document.getElementById('xy-plot-wrapper').data) plotXY();"/></div>
                 </div>
               </details>
+              <div style="font-size:11px;font-weight:700;color:var(--label);margin:12px 0 8px;">▤ Stacked panels &amp; broken axis</div>
+              <div class="toggles" style="flex-wrap:wrap;gap:10px;">
+                <label class="toggle-item" title="Each curve (with its band and fit) in its own panel, all sharing the X axis"><input type="checkbox" id="xyStackPanels" onchange="triggerInteractiveReplotStyleOnly('xy')">Stack curves in separate panels</label>
+                <label class="toggle-item" title="Cut out a range of Y values so a tall band and small features can both be read"><input type="checkbox" id="xyYBreakOn" onchange="triggerInteractiveReplotStyleOnly('xy')">Break the Y axis</label>
+              </div>
+              <div class="grid" style="margin-top:6px;">
+                <div class="field"><label>Break from (Y)</label><input type="number" id="xyYBreakFrom" step="any" placeholder="e.g. 500" onchange="triggerInteractiveReplotStyleOnly('xy')"/></div>
+                <div class="field"><label>Break to (Y)</label><input type="number" id="xyYBreakTo" step="any" placeholder="e.g. 3000" onchange="triggerInteractiveReplotStyleOnly('xy')"/></div>
+              </div>
               <div class="toggles" style="flex-wrap:wrap;gap:10px;margin-top:10px;">
                 <label class="toggle-item"><input type="checkbox" id="xyXGrid" checked onchange="triggerInteractiveReplotStyleOnly('xy')">X Grid Lines</label>
                 <label class="toggle-item"><input type="checkbox" id="xyYGrid" checked onchange="triggerInteractiveReplotStyleOnly('xy')">Y Grid Lines</label>
@@ -1547,11 +1683,32 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
             </div>
           </div>
 
+          <!-- ⑥ KINETICS -->
+          <div class="section-card" id="xySecKin">
+            <div class="collapsible-header" onclick="toggleSection(this)">
+              <div class="section-title" style="margin:0">⑥ Binding Kinetics (sensorgram)</div>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="collapsible-body" style="max-height:0px">
+              <div style="height:10px"></div>
+              <div class="info-box">For SPR / LSPR / BLI sensorgrams: <b>time</b> in the first column and one <b>response</b> column per analyte concentration (names such as <i>10nM</i>, <i>50</i>). Fits the association and dissociation phases of every curve with a 1:1 model and reports k<sub>a</sub>, k<sub>d</sub> and K<sub>D</sub>.</div>
+              <div class="grid">
+                <div class="field"><label>Association starts (t₀)</label><input type="number" id="xyKinT0" step="any" placeholder="first time point"/></div>
+                <div class="field"><label>Dissociation starts (t₁)</label><input type="number" id="xyKinT1" step="any" placeholder="e.g. 300"/></div>
+                <div class="field"><label>Dissociation ends (t₂)</label><input type="number" id="xyKinT2" step="any" placeholder="last time point"/></div>
+                <div class="field"><label>Concentration unit</label><select id="xyKinUnit"><option value="M">M</option><option value="mM">mM</option><option value="µM">µM</option><option value="nM" selected>nM</option><option value="pM">pM</option></select></div>
+              </div>
+              <div class="toggles" style="margin-top:8px;"><label class="toggle-item" title="1:1 model: the response returns to the level at t₀. Untick if it settles at another level (incomplete regeneration, drift)."><input type="checkbox" id="xyKinToBaseline" checked>Response returns to the starting level</label></div>
+              <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runKinetics()">⏱ Fit kinetics</button>
+            </div>
+          </div>
+
         </div><div class="panel-actions">
           <button class="btn btn-primary" onclick="plotXY()" style="flex:1">▶ Plot</button>
           <details class="rx-menu">
             <summary class="btn btn-secondary" title="Download the figure, its data or the fit report">↓ Export ▾</summary>
             <div class="rx-menu-pop">
+              <button class="btn btn-outline btn-sm" onclick="showFigureComposer()" title="Combine this plot with others into one figure with (a), (b), (c) labels">🧩 Multi-panel figure…</button>
               <div class="download-group">
                 <button class="btn btn-secondary" onclick="downloadXYPlot()">↓ Image</button>
                 <select id="xyDownloadFormat"><option value="png">.png</option><option value="jpeg">.jpg</option><option value="tiff">.tiff</option><option value="svg">.svg</option></select>
@@ -1597,6 +1754,27 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
           </div>
         </div>
 
+        <div class="peak-table-wrap" id="xyKinSection" style="display:none">
+          <div class="collapsible-header open" onclick="toggleSection(this)">
+            <h3 style="margin:0">⏱ Binding kinetics</h3>
+            <span class="chevron">▼</span>
+          </div>
+          <div class="collapsible-body" style="max-height:none; margin-top:12px;">
+            <div id="xyKinBox"></div>
+            <div style="font-size:12px;color:var(--muted);margin:10px 0 6px;">Untick a curve to leave it out; edit any concentration. Everything updates immediately.</div>
+            <div style="overflow-x:auto"><table class="peak-table">
+              <thead><tr><th>Use</th><th>Curve</th><th>Concentration</th><th>k<sub>obs</sub> (s⁻¹)</th><th>R<sub>eq</sub></th><th>k<sub>d</sub> (s⁻¹)</th><th>R² assoc / dissoc</th></tr></thead>
+              <tbody id="xyKinTableBody"></tbody>
+            </table></div>
+            <div id="xyKinPlot" style="margin-top:14px;background:white;border:1px solid var(--border);border-radius:var(--radius);"></div>
+            <div id="xyKinPlot2" style="margin-top:14px;background:white;border:1px solid var(--border);border-radius:var(--radius);"></div>
+            <div class="peak-dl-group">
+              <button class="btn btn-outline btn-sm" onclick="downloadKineticsCSV()">↓ Results .csv</button>
+              <button class="btn btn-outline btn-sm" onclick="Plotly.downloadImage('xyKinPlot',{format:'png',scale:3,filename:'RNSpectraX_Sensorgrams'})">↓ Sensorgrams .png</button>
+            </div>
+          </div>
+        </div>
+
         <div class="peak-table-wrap" id="xyComparisonSection" style="display:none;border-color:var(--accent-soft-border);background:var(--accent-soft);">
           <div class="collapsible-header open" onclick="toggleSection(this)" style="color:var(--accent); margin-bottom: 12px;">
             <h3 style="margin:0; display:flex; align-items:center; gap:8px;">
@@ -1637,43 +1815,51 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
     <span data-visit-counter="/RNSpectra_X/" hidden title="Visitors to RNSpectraX (GoatCounter)"> · <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/></svg> <span data-count></span> visitors</span>
   </footer></div>
 
-</div><script src="js/config.js?v=202611040616"></script>
-<script src="js/core/state.js?v=202611040616"></script>
-<script src="js/core/utils.js?v=202611040616"></script>
-<script src="js/core/advancedLayout.js?v=202611040616"></script>
-<script src="js/ui/axisTitleDrag.js?v=202611040616"></script>
-<script src="js/ui/annotations.js?v=202611040616"></script>
-<script src="js/io/parser.js?v=202611040616"></script>
-<script src="js/io/fileLoader.js?v=202611040616"></script>
-<script src="js/io/exporter.js?v=202611040616"></script>
-<script src="js/io/bridge.js?v=202611040616"></script>
+</div><script src="js/config.js?v=202612212201"></script>
+<script src="js/core/state.js?v=202612212201"></script>
+<script src="js/core/utils.js?v=202612212201"></script>
+<script src="js/core/advancedLayout.js?v=202612212201"></script>
+<script src="js/ui/axisTitleDrag.js?v=202612212201"></script>
+<script src="js/ui/annotations.js?v=202612212201"></script>
+<script src="js/io/parser.js?v=202612212201"></script>
+<script src="js/io/fileLoader.js?v=202612212201"></script>
+<script src="js/io/exporter.js?v=202612212201"></script>
+<script src="js/io/bridge.js?v=202612212201"></script>
 
-<script src="js/processing/despike.js?v=202611040616"></script>
-<script src="js/processing/baseline.js?v=202611040616"></script>
-<script src="js/processing/spectralExtras.js?v=202611040616"></script>
-<script src="js/processing/smoothing.js?v=202611040616"></script>
-<script src="js/plotting/averaging.js?v=202611040616"></script>
-<script src="js/plotting/plotting.js?v=202611040616"></script>
-<script src="js/plotting/xyPlot.js?v=202611040616"></script>
-<script src="js/plotting/comparison.js?v=202611040616"></script>
-<script src="js/analysis/peaks.js?v=202611040616"></script>
-<script src="js/analysis/fitting.js?v=202611040616"></script>
-<script src="js/analysis/resonance.js?v=202611040616"></script>
-<script src="js/analysis/stats.js?v=202611040616"></script>
-<script src="js/analysis/ramanTools.js?v=202611040616"></script>
-<script src="js/analysis/identify.js?v=202611040616"></script>
-<script src="js/ui/sidebar.js?v=202611040616"></script>
-<script src="js/ui/layout.js?v=202611040616"></script>
-<script src="js/ui/theme.js?v=202611040616"></script>
-<script src="js/ui/workspaceExtras.js?v=202611040616"></script>
-<script src="js/ui/project.js?v=202611040616"></script>
-<script src="js/ui/resultTabs.js?v=202611040616"></script>
-<script src="js/ui/stepGuide.js?v=202611040616"></script>
-<script src="js/ui/undoHistory.js?v=202611040616"></script>
-<script src="js/ui/guideLinks.js?v=202611040616"></script>
-<script src="js/ui/session.js?v=202611040616"></script>
-<script src="js/io/presence.js?v=202611040616"></script>
-<script src="js/app.js?v=202611040616"></script>
+<script src="js/processing/despike.js?v=202612212201"></script>
+<script src="js/processing/baseline.js?v=202612212201"></script>
+<script src="js/processing/spectralExtras.js?v=202612212201"></script>
+<script src="js/processing/smoothing.js?v=202612212201"></script>
+<script src="js/plotting/averaging.js?v=202612212201"></script>
+<script src="js/plotting/plotting.js?v=202612212201"></script>
+<script src="js/plotting/panels.js?v=202612212201"></script>
+<script src="js/plotting/xyPlot.js?v=202612212201"></script>
+<script src="js/plotting/comparison.js?v=202612212201"></script>
+<script src="js/analysis/peaks.js?v=202612212201"></script>
+<script src="js/analysis/fitting.js?v=202612212201"></script>
+<script src="js/analysis/resonance.js?v=202612212201"></script>
+<script src="js/analysis/stats.js?v=202612212201"></script>
+<script src="js/analysis/ramanTools.js?v=202612212201"></script>
+<script src="js/analysis/chemometrics.js?v=202612212201"></script>
+<script src="js/analysis/ramanTools2.js?v=202612212201"></script>
+<script src="js/analysis/ramanMap.js?v=202612212201"></script>
+<script src="js/analysis/kinetics.js?v=202612212201"></script>
+<script src="js/analysis/userLibrary.js?v=202612212201"></script>
+<script src="js/analysis/identify.js?v=202612212201"></script>
+<script src="js/ui/sidebar.js?v=202612212201"></script>
+<script src="js/ui/layout.js?v=202612212201"></script>
+<script src="js/ui/theme.js?v=202612212201"></script>
+<script src="js/ui/workspaceExtras.js?v=202612212201"></script>
+<script src="js/ui/project.js?v=202612212201"></script>
+<script src="js/ui/resultTabs.js?v=202612212201"></script>
+<script src="js/ui/stepGuide.js?v=202612212201"></script>
+<script src="js/ui/undoHistory.js?v=202612212201"></script>
+<script src="js/ui/guideLinks.js?v=202612212201"></script>
+<script src="js/ui/figureComposer.js?v=202612212201"></script>
+<script src="js/ui/report.js?v=202612212201"></script>
+<script src="js/ui/session.js?v=202612212201"></script>
+<script src="js/io/presence.js?v=202612212201"></script>
+<script src="js/app.js?v=202612212201"></script>
 <script>if (window.RNPresence && !navigator.webdriver) RNPresence.bind('rnspectrax', { track: true });</script>
 
 <script>

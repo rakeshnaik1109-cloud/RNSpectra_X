@@ -117,6 +117,16 @@ mixtures, substrate bands and a different laser wavelength all change relative
 band intensities. A strong score with a clear lead over the next match is good
 evidence; confirm it against a measured standard before reporting.
 
+#### Your own reference library
+Under **📚 My library** in Identify you can add your own measured standards.
+Process a spectrum of a pure standard, select it as the spectrum to identify,
+give it a **name**, a **category**, the **laser** wavelength and a note, and press
+**＋ Add to my library**. It is stored in this browser (nothing is uploaded).
+With **Include my library** ticked, your references are ranked together with
+RamanBiolib; choose the class *📚 My library only* to search only your own.
+**Manage / export…** lists, deletes, exports (`.json`) and imports references, so
+a library can be shared with colleagues or moved to another computer.
+
 ### 2.6 Analysis — peak fitting, band ratios, PCA, difference spectra
 **🔬 Analysis** works on the spectra exactly as processed for the plot. Pick a
 **Tool**; the result (table, plot, **↓ Results .csv**, **↓ Plot .png**) appears
@@ -148,6 +158,42 @@ under the main plot.
   band from the two spreads added in quadrature, and A and B drawn above. The
   strongest positive and negative differences are listed; * marks those larger
   than twice the band.
+* **Outlier check (T², Q).** Builds a PCA model (choose the number of
+  components and 95 or 99 % confidence, optionally over a region) and plots
+  every spectrum's Hotelling T² against its Q residual with both limits. Points
+  beyond a limit are flagged in the table. With up to 60 spectra each one is
+  judged against a model built without it, so a strong outlier cannot hide
+  itself. **Move flagged to a group** puts the flagged spectra into a group of
+  their own (Ctrl+Z undoes it), so they drop out of the averages.
+* **Clustering.** Hierarchical clustering (Ward, average or complete linkage;
+  Euclidean or correlation distance) of the individual spectra. The dendrogram
+  is coloured by cluster, the correlation heat map is drawn in dendrogram
+  order, and a table compares the k clusters with your group names.
+* **Unmixing.** *Known components*: tick the pure-component spectra and choose
+  the mixture; it is fitted as a non-negative sum of them (optionally with a
+  constant offset), and the table gives each amount, its share and the fit
+  quality, with the residual plotted. *Unknown components (MCR-ALS)*: give the
+  number of components; every spectrum is resolved into non-negative component
+  spectra and their amounts, without references.
+* **Band tracking.** Give the band window (e.g. 990–1020). For every spectrum
+  the band position (sub-pixel parabola vertex), height, area and FWHM are
+  measured, averaged per group and plotted against the value read from the
+  group names (concentration, time, temperature; name the variable and unit).
+  A linear fit gives the sensitivity, LOD and LOQ from the blank group and from
+  the scatter about the line; logarithmic, Langmuir, exponential and
+  polynomial fits are also available.
+* **SERS enhancement factor.** Choose the SERS spectrum (or group) and the
+  normal-Raman reference of the same molecule, the band, height or area, the
+  two concentrations (same unit) and the laser power and acquisition time of
+  each. The result is EF = (I<sub>SERS</sub>/(c·P·t)) / (I<sub>RS</sub>/(c·P·t)),
+  with ± from the group SDs.
+* **Raman / SERS map.** Load a map file: four columns *X, Y, Raman shift,
+  intensity* (Renishaw WiRE and most exports) or a table of *x, y, intensities*
+  under a row of Raman shifts (LabSpec, WITec). Every spectrum is processed
+  like the plot; choose band height, area, a ratio of two bands, the total
+  intensity or the PC1 score and a colour scale, and press **🗺 Draw map**. The
+  heat map is shown with the mean, SD and RSD (substrate uniformity), and the
+  mean ± SD spectrum below it; click any pixel to see its spectrum.
 
 ---
 
@@ -254,8 +300,8 @@ optional limits are **Right Y label**, **Right Y Min** and **Right Y Max**.
 A fit of that dataset is drawn on the same right axis.
 
 ### 3.3 Curve Fitting & Regression
-1. Choose a model: linear, polynomial, exponential, power, logarithmic, Gaussian
-   or Lorentzian.
+1. Choose a model: linear, polynomial, exponential, power, logarithmic, Gaussian,
+   Lorentzian, Langmuir, Hill, or **Custom equation…**.
 2. Leave "Fit all datasets" off to fit only the first dataset, or turn it on to fit
    every dataset (fit lines then take the colour of their data).
 3. Click ▶ Plot. Every parameter is reported with its 1σ standard error, along
@@ -263,6 +309,16 @@ A fit of that dataset is drawn on the same right axis.
    give the time constant τ; peak fits also give the FWHM and the area.
 4. If your data include Y-errors, the fit is weighted by 1/σ² and the reduced χ²
    is reported.
+
+**Custom equations.** Choose *Custom equation…* and type the right-hand side,
+for example `A*exp(-x/t1) + B*exp(-x/t2) + c` or
+`y0 + A*exp(-(x-xc)^2/(2*w^2))`. Use `x`, any parameter names, numbers,
+`+ - * / ^ ( )` and `exp`, `ln` (natural log), `log` (base 10), `sqrt`, `sin`,
+`cos`, `tan`, `abs`, `pow`, `erf`, `pi`, `e`; write multiplication with `*`
+(`2*x`, not `2x`). The parameters found are listed under the box. Optional
+**start values** (`A=50, t1=2`) help when a model has several similar terms.
+Every parameter is reported ± its standard error with R² and the other
+statistics, as for the built-in models.
 
 ### 3.3a Resonance tracking (dip vs concentration)
 For SPR / LSPR sensors, or any sensor read out by the position of a dip or
@@ -300,6 +356,22 @@ peak: **⑤ Resonance Tracking**.
 7. Download the results table (**.csv**, including every replicate position
    and the fit parameters) and the calibration plot (**.png**).
 
+### 3.3b Binding kinetics (sensorgrams)
+For SPR, LSPR or BLI sensorgrams: **⑥ Binding Kinetics**.
+1. Load a table with **time** in the first column and one **response** column per
+   analyte concentration, named by concentration (`10nM`, `25`, `50 nM` …).
+2. Enter when the **association starts** (t₀), when the **dissociation starts**
+   (t₁) and, optionally, when it ends (t₂), and the **concentration unit**.
+3. Leave **Response returns to the starting level** ticked for a fully
+   regenerating surface (1:1 model); untick it if the signal settles elsewhere.
+4. Press **⏱ Fit kinetics**. Every curve's association and dissociation phases
+   are fitted; the table gives k<sub>obs</sub>, R<sub>eq</sub> and k<sub>d</sub>
+   per curve, and the summary gives k<sub>a</sub> (slope of k<sub>obs</sub>
+   vs C), k<sub>d</sub> and K<sub>D</sub> = k<sub>d</sub>/k<sub>a</sub> with
+   errors, plus a steady-state K<sub>D</sub> (only reliable when the curves reach
+   a plateau). The plots show the data with the fitted curves and k<sub>obs</sub>
+   against C. **↓ CSV** exports everything.
+
 ### 3.4 Cross-file comparison
 With two or more files loaded in the Upload File tab, **🔍 Compare** lists the
 maxima that occur in every file and those unique to some files. The match window
@@ -315,6 +387,23 @@ The action bar of the control panel holds **▶ Plot** and an **↓ Export ▾**
 * **↓ Stage-by-Stage Data** (Raman): One CSV per file with every processing stage.
 * **↓ Fit (XY Mode):** Exports a `.txt` and a `.csv` report of every fitted parameter with its standard error and the goodness-of-fit statistics.
 * **↓ PDF (Peak Tables):** Each data table contains independent export buttons to generate cleanly formatted PDF matrices of your peak assignments and comparison data.
+* **🧩 Multi-panel figure…** (Export or File menu): pick the plots to include
+  (the main plot and any analysis plots that have been drawn), the number of
+  columns, panel size, labels ((a), (b) … or A, B …) and DPI, check the
+  preview, and download SVG, PNG or TIFF.
+* **📄 Report as PDF / 📝 Report as Word** (File menu): one document with the
+  plot, the result tables and plots of the analyses you ran, the Methods text
+  with references, and the citation. The Word file opens in Word or
+  LibreOffice and can be edited.
+
+### Stacked panels and broken Y axis
+Under **Axis & Frame → ▤ Stacked panels & broken axis** (both modes):
+* **Stacked panels** gives every dataset or group its own panel, one above the
+  other, sharing the X axis.
+* **Broken Y axis** hides the Y range between **from** and **to**: the part below
+  is drawn at the bottom, the part above at the top, with slanted break marks.
+  Use it when one very strong band would flatten everything else.
+Both are switched off by unticking them; the plot is then exactly as before.
 
 ---
 
@@ -332,6 +421,14 @@ back to its default in one click (after a confirmation). Loaded spectra, file la
 data and annotations are kept, the plot is redrawn, and **Ctrl+Z** brings your
 previous settings back if you change your mind. The next visit then starts from
 the defaults too.
+
+### Recipes (named settings)
+**📋 Recipes ▾** (after *⟲ Default settings*) saves the current processing and
+plot settings of the workspace you are in (Raman or XY) under a name, e.g.
+*SERS on Au, 785 nm*. Choosing a recipe applies all its settings at once (and
+Ctrl+Z takes them back); data, groups and annotations are not touched.
+**Manage, export, import…** deletes, exports (`.json`) and
+imports recipes, so a lab can share one set of settings.
 
 ### Undo and redo
 **Ctrl+Z** (⌘+Z on a Mac) undoes the last change and **Ctrl+Y** or

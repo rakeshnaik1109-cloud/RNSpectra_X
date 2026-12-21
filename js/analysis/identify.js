@@ -132,8 +132,11 @@ async function runIdentify() {
   const qd = method === "deriv" ? deriv5(qv) : null;
   const qPeaks = method === "peaks" ? runPeakDetectionAlgorithm(gx, qv).map(i => gx[i]) : null;
 
-  let results = lib.entries
-    .filter(e => cls === "all" || e.type.split("/")[0] === cls)
+  // RamanBiolib plus your own references ("My library")
+  const mine = document.getElementById("idIncludeMine")?.checked !== false && typeof userLibraryEntries === "function" ? userLibraryEntries(lib.grid) : [];
+  const pool = cls === "mine" ? mine : lib.entries.concat(mine);
+  let results = pool
+    .filter(e => cls === "all" || cls === "mine" || e.type.split("/")[0] === cls)
     .map(e => {
       const ly = minMax(e.y.slice(i0, i1 + 1));
       let score;
@@ -151,12 +154,13 @@ async function runIdentify() {
   if (uniqueOnly) { const seen = new Set(); results = results.filter(r => !seen.has(r.e.name) && seen.add(r.e.name)); }
   results = results.slice(0, topN);
 
-  lastIdentify = { query: { x: gx, y: qv, label: q.label }, results, lo, hi, method, cls };
+  lastIdentify = { query: { x: gx, y: qv, label: q.label }, results, lo, hi, method, cls, nRefs: pool.length, nMine: mine.length };
   status.textContent = "";
   renderIdentifyResults(0);
 }
 
 function identifyCitation(e) {
+  if (e.user) return { text: `Your own reference${e.user.added ? " (added " + e.user.added + ")" : ""}${e.user.source ? ", from " + e.user.source : ""}`, doi: "" };
   const refs = refLibrary.meta.references || {};
   const formatted = refs[e.doi];
   return { text: formatted || "", doi: e.doi };
@@ -180,7 +184,7 @@ function renderIdentifyResults(sel) {
   document.getElementById("idSection").style.display = "block";
   if (window.rxShowResult) rxShowResult("idSection");
   document.getElementById("idSummary").innerHTML =
-    `<b>${esc(R.query.label)}</b> compared over ${Math.round(R.lo)}–${Math.round(R.hi)} cm⁻¹ with ${refLibrary.entries.length} reference spectra` +
+    `<b>${esc(R.query.label)}</b> compared over ${Math.round(R.lo)}–${Math.round(R.hi)} cm⁻¹ with ${R.nRefs || refLibrary.entries.length} reference spectra${R.nMine ? ` (${R.nMine} from your library)` : ""}` +
     (R.cls !== "all" ? ` (class: ${esc(R.cls)})` : "") + ` · score: ${methodName}`;
 
   document.getElementById("idTableBody").innerHTML = R.results.map((r, k) => {
@@ -188,10 +192,10 @@ function renderIdentifyResults(sel) {
     const c = identifyCitation(r.e), [q, col] = matchQualityLabel(r.score, R.method, lead);
     return `<tr class="${k === sel ? "id-row-active" : ""}" style="cursor:pointer;${k === sel ? "background:var(--accent-soft,#f3f0ff);" : ""}" onclick="renderIdentifyResults(${k})">
       <td>${k + 1}</td>
-      <td><b>${esc(r.e.name)}</b><div style="font-size:11px;color:var(--muted)">${esc(r.e.type.replace(/\//g, " › "))}</div></td>
+      <td><b>${esc(r.e.name)}</b><div style="font-size:11px;color:var(--muted)">${r.e.user ? "📚 My library" + (r.e.user.category ? " › " + esc(r.e.user.category) : "") : esc(r.e.type.replace(/\//g, " › "))}</div></td>
       <td><b>${r.score.toFixed(1)}</b> <span style="font-weight:600;color:${col};font-size:11px">${q}</span></td>
-      <td style="font-size:12px">${esc(r.e.technique)} Raman${r.e.laser ? ", " + esc(r.e.laser) + " nm" : ""}</td>
-      <td style="font-size:11px;line-height:1.45">${c.text ? esc(c.text) + "<br>" : ""}<a href="${esc(c.doi)}" target="_blank" rel="noopener noreferrer">${esc(c.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//, "doi:"))}</a></td>
+      <td style="font-size:12px">${r.e.user ? "Your measurement" : esc(r.e.technique) + " Raman"}${r.e.laser ? ", " + esc(r.e.laser) + " nm" : ""}</td>
+      <td style="font-size:11px;line-height:1.45">${c.text ? esc(c.text) + "<br>" : ""}${c.doi ? `<a href="${esc(c.doi)}" target="_blank" rel="noopener noreferrer">${esc(c.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//, "doi:"))}</a>` : ""}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted)">No reference spectra in this class.</td></tr>`;
 
@@ -199,8 +203,9 @@ function renderIdentifyResults(sel) {
   const c = identifyCitation(best.e);
   document.getElementById("idCitation").innerHTML =
     `<b>Selected match:</b> ${esc(best.e.name)} — score ${best.score.toFixed(1)} (${methodName}).<br>` +
+    (best.e.user ? `<b>Reference spectrum source:</b> ${esc(c.text)}${best.e.user.note ? " — " + esc(best.e.user.note) : ""}${best.e.user.laser ? "; laser " + esc(best.e.user.laser) : ""}.<br>` :
     `<b>Reference spectrum source:</b> ${c.text ? esc(c.text) + " " : ""}<a href="${esc(c.doi)}" target="_blank" rel="noopener noreferrer">${esc(c.doi)}</a> ` +
-    `(${esc(best.e.origin)} from the published figure${best.e.sample ? "; sample: " + esc(best.e.sample) : ""}).<br>` +
+    `(${esc(best.e.origin)} from the published figure${best.e.sample ? "; sample: " + esc(best.e.sample) : ""}).<br>`) +
     `<b>Reference library:</b> ${esc(refLibrary.meta.citation)} <a href="${esc(refLibrary.meta.doi)}" target="_blank" rel="noopener noreferrer">${esc(refLibrary.meta.doi)}</a> — ${esc(refLibrary.meta.license)}.`;
 
   const off = 1.15;

@@ -83,6 +83,13 @@ ever leaves the browser; if the service cannot be reached, the count stays hidde
 | Difference spectra | Group A − group B with an uncertainty band and the strongest differences listed |
 | Cross-file analyser | Clusters peaks across all loaded spectra into common bands and sample-specific bands |
 | Editable peak table | Correct positions, retitle assignments, delete rows, and re-plot from the edited table |
+| Outlier check | Hotelling T² and Q residuals from PCA, with leave-one-out limits for small sets; flagged spectra can be moved to their own group |
+| Clustering | Hierarchical clustering (Ward, average, complete; Euclidean or correlation distance) with a dendrogram, correlation heat map and cluster-vs-group table |
+| Unmixing | Mixture composition from known pure-component spectra (non-negative least squares), or unknown components by MCR-ALS |
+| Band tracking | Position, height, area or FWHM of one band through a concentration, time or temperature series, with calibration fit, sensitivity, LOD and LOQ |
+| SERS enhancement factor | Analytical EF from a SERS and a normal-Raman spectrum, corrected for concentration, laser power and acquisition time |
+| Raman / SERS maps | Heat maps of band height, area, ratio, total intensity or PC1 score from mapping files, with substrate uniformity (RSD) and the spectrum of any pixel |
+| Own reference library | Add measured standards to a personal library (kept in the browser, exportable) and identify against it together with RamanBiolib |
 | Band libraries | Suggested assignments from a biological-tissue library or a subcellular (organelle) library — Nowakowska *et al.*, *Anal. Chem.* 2025 — or both; the library is cited in every report |
 
 ### ② XY plotting and fitting mode
@@ -96,7 +103,8 @@ ever leaves the browser; if the service cannot be reached, the count stays hidde
 | Axis limits | X Min / X Max with Y Min / Y Max directly below. Blank means automatic, and one side can be pinned on its own. Any dataset can go on a second Y axis on the right |
 | Plot styles | Lines, markers (scatter) or lines + markers with selectable symbol and size, bar, fill-under, per-dataset X/Y offsets for stacked plots, inverted X axis |
 | Smoothing | Applied to every dataset at once, with an optional faint overlay of the unsmoothed data |
-| Regression models | Linear, polynomial (up to order 10), exponential, power, logarithmic, Gaussian peak, Lorentzian peak, Langmuir and Hill binding isotherms |
+| Regression models | Linear, polynomial (up to order 10), exponential, power, logarithmic, Gaussian peak, Lorentzian peak, Langmuir and Hill binding isotherms, and any custom equation you type (e.g. `A*exp(-x/t1)+B*exp(-x/t2)+c`) |
+| Binding kinetics | 1:1 fits of SPR / LSPR / BLI sensorgrams: k<sub>obs</sub> per concentration, k<sub>a</sub>, k<sub>d</sub>, K<sub>D</sub> with errors, and a steady-state K<sub>D</sub> |
 | Fitting engine | Exact weighted least squares for linear-in-parameter models; Levenberg–Marquardt for non-linear models. Points are weighted by 1/σ² when Y-errors are given |
 | Fit reporting | Every parameter ± its standard error, plus R², adjusted R², residual sum of squares, reduced χ² (weighted fits), and derived quantities (time constant τ, FWHM, peak area) |
 | Cross-file comparison | Finds maxima shared by all uploaded files and those unique to some |
@@ -110,6 +118,12 @@ ever leaves the browser; if the service cannot be reached, the count stays hidde
   time with undo; data-pinned peak labels, marker lines and shaded regions;
   data-accurate scale bars; zoomed inset plots.
 - High-resolution PNG / JPG / TIFF / SVG export at a chosen DPI.
+- Stacked panels (one dataset per panel) and a broken Y axis; multi-panel
+  figures with (a), (b), (c) labels from the main and analysis plots.
+- One-click reports as PDF or Word: plot, result tables, Methods text and
+  references.
+- Recipes: named sets of processing and plot settings that can be applied in
+  one click, exported and shared.
 - Processed data as CSV (exactly what was plotted), fit reports as `.txt` and
   `.csv`, and PDF / `.txt` peak and comparison tables.
 - Project files (`.rnsx`) that save and reopen everything — data, settings,

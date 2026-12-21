@@ -278,6 +278,8 @@ function renderCanvasTracesAndLayout(traces, peakDataMatrix, font, wrapper, mode
       !t.isInsetClone &&
       t.name !== "Common Peaks" // Catches any old remnants
   );
+  // traces reused from an earlier render: undo its stacked-panel / broken-axis changes
+  if (typeof resetPanelTraces === 'function') cleanTraces = resetPanelTraces(cleanTraces);
 
   showPlotArea(mode);
   const isOcean = (mode === 'ocean');
@@ -296,7 +298,7 @@ function renderCanvasTracesAndLayout(traces, peakDataMatrix, font, wrapper, mode
 
   // Peak markers, guides and labels belong to the Raman / spectral mode only;
   // XY mode is a general-purpose plotter and never draws them.
-  const peaksOn = isOcean && document.getElementById("showPeaks").checked;
+  const peaksOn = isOcean && document.getElementById("showPeaks").checked && !$chk("stackPanels", false);   // peak labels belong to no single stacked panel
 
   // --- Peak Guides (Dropdown Lines) ---
   if (showPeakGuides && peaksOn) {
@@ -447,9 +449,12 @@ function renderCanvasTracesAndLayout(traces, peakDataMatrix, font, wrapper, mode
     if (document.getElementById("xyBarMode").checked) layout.barmode = 'group';
   }
 
+  // --- Stacked panels / broken Y axis (panels.js); the inset is not drawn with them ---
+  const paneled = typeof applyPanelLayout === 'function' ? applyPanelLayout(layout, cleanTraces, prefix) : null;
+
   // --- Inset (zoomed sub-region) ---
-  const inset = buildInset(prefix, cleanTraces);
-  let finalTraces = cleanTraces;
+  const inset = paneled ? { traces: [] } : buildInset(prefix, cleanTraces);
+  let finalTraces = paneled || cleanTraces;
   if (inset.traces.length) {
     finalTraces = cleanTraces.concat(inset.traces);
     layout.xaxis2 = inset.xaxis2;

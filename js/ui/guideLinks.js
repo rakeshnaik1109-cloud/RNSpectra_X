@@ -11,7 +11,7 @@
     [/^Despiking/, 'despike'], [/^Baseline Correction/, 'baseline'], [/^Smoothing/, 'smoothing'],
     [/^Normalization/, 'normalisation'], [/^Calibration, Regions/, 'calibration'],
     [/^③ Averaging/, 'averaging'], [/^🧬 Identify/, 'identify'], [/^🔬 Analysis/, 'peakfit'],
-    [/^③ Curve Fitting/, 'xyfit'], [/^⑤ Resonance/, 'resonance']
+    [/^③ Curve Fitting/, 'xyfit'], [/^⑤ Resonance/, 'resonance'], [/^⑥ Binding Kinetics/, 'kinetics']
   ];
   window.rxGuideUrl = function (anchor) { return (window.RNSX_GUIDE_URL || GUIDE) + (anchor ? '#' + anchor : ''); };
   // Every guide link opens the same named tab, so the app is never left and
@@ -41,7 +41,7 @@
     var tool = document.getElementById('rtTool');
     if (tool) tool.addEventListener('change', function () {
       var link = document.querySelector('#oceanSecAnalysis .rx-guide-link');
-      var to = { peakfit: 'peakfit', ratio: 'ratio', pca: 'pca', diff: 'difference' }[tool.value];
+      var to = { peakfit: 'peakfit', ratio: 'ratio', pca: 'pca', diff: 'difference', outlier: 'outliers', hca: 'hca', unmix: 'unmix', track: 'track', ef: 'ef', map: 'map' }[tool.value];
       if (link && to) link.href = rxGuideUrl(to);
     });
   });

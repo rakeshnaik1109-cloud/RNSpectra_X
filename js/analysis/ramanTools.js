@@ -55,6 +55,7 @@ function refreshRamanToolTargets() {
   const gi = k => { const all = rtSpectrumOptions(false); const g = all.findIndex(o => o[0] === (groupOpts[k] || [])[0]); return g >= 0 ? g : k; };
   rtFillSelect("rtDiffA", false, gi(0));
   rtFillSelect("rtDiffB", false, gi(1));
+  if (typeof refreshRamanTools2 === "function") refreshRamanTools2();
 }
 
 // Resolve a selector value to { x, y, sd, sem, n, label }
@@ -74,7 +75,7 @@ function rtResolveSpectrum(v) {
 
 function switchRamanTool() {
   const t = document.getElementById("rtTool").value;
-  ["peakfit", "ratio", "pca", "diff"].forEach(k => { const el = document.getElementById("rtPane_" + k); if (el) el.style.display = k === t ? "block" : "none"; });
+  ["peakfit", "ratio", "pca", "diff", "outlier", "hca", "unmix", "track", "ef", "map"].forEach(k => { const el = document.getElementById("rtPane_" + k); if (el) el.style.display = k === t ? "block" : "none"; });
   refreshRamanToolTargets();
 }
 

@@ -101,11 +101,20 @@ footer{font-size:13px;color:var(--hint);border-top:1px solid var(--border);margi
   <a href="#ratio">Band ratio &amp; statistics</a>
   <a href="#pca">PCA</a>
   <a href="#difference">Difference spectrum</a>
+  <a href="#outliers">Outlier check (T², Q)</a>
+  <a href="#hca">Clustering</a>
+  <a href="#unmix">Unmixing (NNLS, MCR-ALS)</a>
+  <a href="#track">Band tracking</a>
+  <a href="#ef">SERS enhancement factor</a>
+  <a href="#map">Raman / SERS maps</a>
   <b>XY &amp; sensing</b>
   <a href="#xyfit">Curve fitting models</a>
   <a href="#fitstats">R², χ² and errors</a>
   <a href="#resonance">Resonance tracking</a>
   <a href="#lod">Sensitivity, LOD, LOQ</a>
+  <a href="#kinetics">Binding kinetics</a>
+  <b>Figures</b>
+  <a href="#figures">Panels, broken axes, reports</a>
   <b>More</b>
   <a href="#cite">How to cite</a>
 </nav>
@@ -496,6 +505,105 @@ of the difference, $\sqrt{e_A^2+e_B^2}$ (SD or SEM). A feature well outside that
 Use the same normalisation for both groups, otherwise the difference mostly shows the
 normalisation.</p>
 
+<!-- ═══════════════════ OUTLIERS ═══════════════════ -->
+<h2 id="outliers">Outlier check (Hotelling T² and Q residuals)</h2>
+<p>A PCA model with A components is built from the spectra. Each spectrum then gets two
+numbers. <b>T²</b> measures how far its scores lie from the centre of the model, in units
+of each component's spread:</p>
+$$T^2_i = \sum_{a=1}^{A} \frac{t_{ia}^2}{\lambda_a/(n-1)}$$
+<p><b>Q</b> (squared prediction error) is what the model cannot explain: the squared
+residual after reconstructing the spectrum from A components,
+$Q_i = \lVert x_i - \hat x_i\rVert^2$.</p>
+<p>A high T² is an extreme but ordinary spectrum (very strong or weak signal). A high Q is
+a spectrum with something the others do not have: a cosmic ray, a burn mark, a substrate
+band, fluorescence. The T² limit comes from the F distribution,
+$T^2_\text{lim} = \frac{A(n-1)}{n-A}F_{A,\,n-A;\,\alpha}$, and the Q limit from the
+Jackson–Mudholkar approximation using the eigenvalues left out of the model.</p>
+<p>With up to 60 spectra every spectrum is judged against a model built <b>without it</b>
+(leave-one-out). Otherwise a strong outlier pulls the model towards itself and hides
+(“masks”) its own abnormality. Points above either limit in the influence plot are flagged;
+<b>Move flagged to a group</b> puts them in a separate group so they can be left out of the
+averages, and Ctrl+Z undoes it.</p>
+
+<!-- ═══════════════════ CLUSTERING ═══════════════════ -->
+<h2 id="hca">Hierarchical clustering</h2>
+<p>Every pair of spectra gets a distance: <b>Euclidean</b> (differences in shape and
+intensity) or <b>correlation</b>, $1-r$ (shape only, insensitive to scaling). The two
+closest spectra (or clusters) are merged, again and again, until one cluster remains; the
+<b>dendrogram</b> draws that history, with the merge height equal to the distance.</p>
+<ul>
+<li><b>Ward</b> merges the pair that increases the within-cluster sum of squares least.
+It gives compact, similar-sized clusters and is the usual choice for spectra.</li>
+<li><b>Average</b> uses the mean distance between members; <b>complete</b> the largest.</li>
+</ul>
+<p>Cutting the tree into k clusters gives the table of clusters against your group names.
+If each cluster holds one group, the groups are spectrally distinct without being told the
+names. The heat map shows the correlation of every pair of spectra in dendrogram order:
+bright blocks on the diagonal are the clusters.</p>
+
+<!-- ═══════════════════ UNMIXING ═══════════════════ -->
+<h2 id="unmix">Unmixing: known components (NNLS) and unknown components (MCR-ALS)</h2>
+<p>Raman intensities add: a mixture's spectrum is, to a good approximation, a weighted sum
+of the pure-component spectra, with weights proportional to the amount of each.</p>
+<p><b>Known components.</b> With reference spectra $s_1\dots s_k$ the mixture $y$ is fitted
+as $y \approx \sum_j c_j s_j\,(+\,b)$ with all $c_j \ge 0$, by the Lawson–Hanson
+non-negative least-squares algorithm. Negative amounts are physically impossible, and the
+constraint keeps the answer stable when references look alike. The table gives each
+$c_j$ and its share, $c_j/\sum c$, and the residual shows anything the references cannot
+explain. The shares are fractions of <i>signal</i>; to turn them into concentrations,
+calibrate with mixtures of known composition (the components can scatter with different
+strengths).</p>
+<p><b>Unknown components (MCR-ALS).</b> Without references, the matrix of spectra
+$X$ (one row per spectrum) is factorised as $X \approx C S^\top$, with $C$ the amounts and
+$S$ the component spectra, both non-negative. Starting from the purest spectra, the method
+alternates: solve $C$ for fixed $S$, then $S$ for fixed $C$, each by non-negative least
+squares, until the fit stops improving. The lack of fit,
+$100\sqrt{\sum (X - CS^\top)^2/\sum X^2}$ %, says how much is left unexplained. Choose the
+number of components from PCA (how many components explain the variance) and check that
+each resolved spectrum looks like something physical. MCR has a scale ambiguity: each
+component is shown scaled to a maximum of 1.</p>
+
+<!-- ═══════════════════ TRACKING ═══════════════════ -->
+<h2 id="track">Band tracking through a series</h2>
+<p>One band is followed through a series of groups whose names carry the series value
+(concentration, time, temperature, pressure). For every spectrum in the window:</p>
+<ul>
+<li><b>Position</b>: the vertex of a parabola through the points around the maximum,
+which gives a sub-pixel position (strain, temperature or binding shifts are often a
+fraction of the pixel spacing).</li>
+<li><b>Height</b>: the maximum in the window; <b>area</b>: the trapezoid integral over it.</li>
+<li><b>FWHM</b>: the width at half the height, with the crossings interpolated.</li>
+</ul>
+<p>Values are averaged per group (± SD or SEM) and plotted against the series variable.
+A linear fit gives the sensitivity (slope) and the limits of detection and quantification
+from the blank group, $3\sigma_\text{blank}/|S|$ and $10\sigma_\text{blank}/|S|$, plus the
+ICH Q2 versions from the scatter about the line (see <a href="#lod">LOD and LOQ</a>).
+Measure a band that does not overlap others, and use the same normalisation for every
+spectrum.</p>
+
+<!-- ═══════════════════ EF ═══════════════════ -->
+<h2 id="ef">SERS enhancement factor</h2>
+<p>The analytical enhancement factor compares the signal per molecule concentration with
+and without the enhancing surface, after removing differences in laser power and
+acquisition time:</p>
+$$\text{EF} = \frac{I_\text{SERS}/(c_\text{SERS}\,P_\text{SERS}\,t_\text{SERS})}{I_\text{RS}/(c_\text{RS}\,P_\text{RS}\,t_\text{RS})}$$
+<p>Measure the same band of the same molecule in both, with the same objective,
+wavelength and processing. If either selection is a group, its mean is used and the
+uncertainty of the EF follows from the two relative SDs added in quadrature. This
+“analytical” EF (Le Ru <i>et al.</i>, 2007) does not need the number of adsorbed molecules,
+but depends on the conditions, so report them with it.</p>
+
+<!-- ═══════════════════ MAP ═══════════════════ -->
+<h2 id="map">Raman / SERS maps</h2>
+<p>A map is one spectrum per (x, y) position. Every spectrum is processed exactly like the
+plotted ones (despiking, baseline, smoothing, normalisation), then reduced to one number
+per pixel: a band height or area, a ratio of two bands, the total intensity, or the score
+on the first principal component (the dominant pattern of variation across the map).</p>
+<p>For a SERS substrate, the <b>uniformity</b> is the relative standard deviation of the
+pixel values, $\text{RSD} = 100\,\sigma/\bar y$ %; under about 10–20 % is usually called
+uniform. Click a pixel to see its spectrum. A normalised map shows changes in band
+<i>shape</i>; an unnormalised map also shows focus and laser-power variations.</p>
+
 <!-- ═══════════════════ XY FIT ═══════════════════ -->
 <h2 id="xyfit">Curve fitting models (XY mode)</h2>
 <div class="tablewrap"><table>
@@ -508,7 +616,15 @@ normalisation.</p>
 <tr><td>Gaussian / Lorentzian</td><td>see <a href="#peakfit">band shapes</a></td><td>One peak or dip; reports centre, FWHM, area</td></tr>
 <tr><td>Langmuir</td><td>$y = y_0 + A x/(K + x)$</td><td>Binding / adsorption with one site type; K = apparent K<sub>D</sub></td></tr>
 <tr><td>Hill</td><td>$y = y_0 + A x^n/(K^n + x^n)$</td><td>Cooperative binding; n &gt; 1 positive cooperativity</td></tr>
+<tr><td>Custom</td><td>any $y = f(x)$ you type, e.g. $A e^{-x/t_1} + B e^{-x/t_2} + c$</td><td>Models not in the list: bi-exponential decays, sigmoids, theory curves</td></tr>
 </table></div>
+<p id="customfit"><b>Custom equations.</b> Type the right-hand side using x, any parameter
+names, numbers, + − * / ^ ( ) and exp, ln (natural log), log (base 10), sqrt, sin, cos,
+tan, abs, pow, erf, pi and e. Every other name is a parameter to fit. The equation is read
+by a small parser that only accepts these items, so nothing else can run. Fitting starts
+from the start values you give (1 for the rest) and from several spread-out starting
+points, and keeps the best fit; with several similar terms, give rough start values. Terms
+that can swap (two exponentials) may come out in either order.</p>
 <p>Linear and polynomial models are solved exactly; the others by Levenberg–Marquardt from
 an automatic start. If your data have a Y-error column, each point is weighted by
 $1/\sigma_i^2$, so precise points count more.</p>
@@ -565,6 +681,38 @@ can be measured with acceptable precision. The ICH Q2 alternative uses the scatt
 calibration points about the line, $s_{y/x}=\sqrt{\sum(y-\hat y)^2/(n-2)}$:
 $\text{LOD} = 3.3\,s_{y/x}/|S|$, $\text{LOQ} = 10\,s_{y/x}/|S|$. Report which definition
 you use.</p>
+
+<!-- ═══════════════════ KINETICS ═══════════════════ -->
+<h2 id="kinetics">Binding kinetics (sensorgrams)</h2>
+<p>For a 1:1 interaction A + B ⇌ AB at the sensor surface (Langmuir model), the response
+during injection of analyte at concentration C rises as</p>
+$$R(t) = R_0 + R_\text{eq}\left(1 - e^{-k_\text{obs}(t-t_0)}\right),\qquad k_\text{obs} = k_a C + k_d$$
+<p>and after the injection ends (buffer only) it decays as
+$R(t) = R_\infty + (R_1 - R_\infty)\,e^{-k_d (t - t_1)}$, with $R_\infty$ the starting level
+when the surface fully regenerates.</p>
+<p>Each curve is fitted separately (Levenberg–Marquardt). A straight line through
+$k_\text{obs}$ against C, weighted by the errors, gives $k_a$ as the slope. $k_d$ is the
+mean of the dissociation fits (the intercept of the line is a less precise check). The
+equilibrium dissociation constant is $K_D = k_d/k_a$, with errors propagated. A
+steady-state estimate comes from fitting $R_\text{eq} = R_\text{max} C/(K_D + C)$; it is
+reliable only when every curve reaches a plateau.</p>
+<p>Enter the start of injection $t_0$, the end of injection $t_1$ and, optionally, the end of
+dissociation; name the curves by concentration (e.g. <code>25 nM</code>). Mass transport,
+heterogeneous surfaces and drift make real data deviate from 1:1; look at the residuals.</p>
+
+<!-- ═══════════════════ FIGURES ═══════════════════ -->
+<h2 id="figures">Stacked panels, broken axes, multi-panel figures and reports</h2>
+<ul>
+<li><b>Stacked panels</b> (Axis &amp; Frame): each dataset or group in its own panel with a
+shared X axis, the usual way to compare spectra without offsets.</li>
+<li><b>Broken Y axis</b>: hides the range between two values so a very strong band and weak
+features can share one plot. The break marks show where the axis is cut; never use it to
+hide data that matter.</li>
+<li><b>Multi-panel figure</b> (File or Export menu): places the main plot and any result
+plots in a grid with (a), (b), (c) labels and exports SVG, PNG or TIFF at a chosen DPI.</li>
+<li><b>Report</b> (File menu): a PDF or Word document with the plot, result tables and
+plots, the Methods text and references.</li>
+</ul>
 
 <!-- ═══════════════════ CITE ═══════════════════ -->
 <h2 id="cite">How to cite</h2>

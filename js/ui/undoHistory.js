@@ -166,6 +166,86 @@
   }
   window.rxRestoreDefaults = restoreDefaults;
 
+  // ── Recipes: named sets of settings for one workspace (Raman or XY) ──
+  // Only processing / analysis / style settings are stored — never data,
+  // pasted values, file labels or groups. Applying one is a single undoable step.
+  var RKEY = 'rnspx_recipes';
+  function recipes() { try { var d = JSON.parse(localStorage.getItem(RKEY) || '{}'); return d && typeof d === 'object' && d.list ? d.list : []; } catch (e) { return []; } }
+  function saveRecipes(list) { try { localStorage.setItem(RKEY, JSON.stringify({ format: 'rnspx-recipes', version: 1, list: list })); return true; } catch (e) { alert('Your browser could not store the recipe (' + e.message + ').'); return false; } }
+  function modeRoot(mode) { return document.getElementById(mode === 'xy' ? 'xyMode' : 'oceanMode'); }
+  function settingsOf(mode) {
+    var out = {};
+    modeRoot(mode).querySelectorAll('input[id], select[id], textarea[id]').forEach(function (el) {
+      if (!tracked(el) || DATA_ID.test(el.id) || el.type === 'hidden' || el.closest('#spectrumControls, #xyFileCards, #extraXYDatasets, .annot-toolbar')) return;
+      out[el.id] = val(el);
+    });
+    return out;
+  }
+  function modeName(m) { return m === 'xy' ? 'XY' : 'Raman'; }
+  window.rxSaveRecipe = function () {
+    var mode = currentMode === 'xy' ? 'xy' : 'ocean';
+    var name = (prompt('Name for this ' + modeName(mode) + ' recipe (e.g. "SERS bacteria", "Amide I fit"):', '') || '').trim();
+    if (!name) return;
+    var list = recipes().filter(function (r) { return !(r.name === name && r.mode === mode); });
+    list.push({ name: name, mode: mode, saved: new Date().toISOString().slice(0, 10), values: settingsOf(mode) });
+    if (saveRecipes(list)) { rxNotify('Recipe “' + name + '” saved (' + modeName(mode) + ').'); rxTrack('recipe-save'); }
+  };
+  window.rxApplyRecipe = function (i) {
+    var r = recipes()[i]; if (!r) return;
+    commit();
+    if ((currentMode === 'xy' ? 'xy' : 'ocean') !== r.mode && typeof setMode === 'function') setMode(r.mode);
+    var changes = {};
+    Object.keys(r.values).forEach(function (id) { var el = document.getElementById(id); if (el && tracked(el) && val(el) !== r.values[id]) changes[id] = { from: val(el), to: r.values[id] }; });
+    var n = Object.keys(changes).length;
+    if (!n) { rxNotify('The settings already match “' + r.name + '”.'); return; }
+    applySettings(changes, 'to');
+    push({ kind: 'settings', changes: changes, label: 'Recipe “' + r.name + '”' });
+    rxNotify('Recipe “' + r.name + '” applied: ' + n + ' setting' + (n === 1 ? '' : 's') + ' changed (Ctrl+Z undoes it).');
+    rxTrack('recipe-apply');
+  };
+  window.rxDeleteRecipe = function (i) {
+    var list = recipes(); if (!list[i] || !confirm('Delete the recipe “' + list[i].name + '”?')) return;
+    list.splice(i, 1); saveRecipes(list); rxRecipeManager();
+  };
+  window.rxExportRecipes = function () { downloadBlob(JSON.stringify({ format: 'rnspx-recipes', version: 1, list: recipes() }, null, 1), 'RNSpectraX_recipes.json', 'application/json'); };
+  window.rxImportRecipes = function (e) {
+    var file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var d; try { d = JSON.parse(rd.result); } catch (err) { alert('This is not a recipe file (invalid JSON).'); return; }
+      if (!d || d.format !== 'rnspx-recipes' || !Array.isArray(d.list)) { alert('This is not a RNSpectraX recipe file.'); return; }
+      var list = recipes(), n = 0;
+      d.list.forEach(function (r) { if (r && r.name && r.values && (r.mode === 'xy' || r.mode === 'ocean')) { list = list.filter(function (q) { return !(q.name === r.name && q.mode === r.mode); }); list.push(r); n++; } });
+      if (saveRecipes(list)) { rxRecipeManager(); rxNotify(n + ' recipe' + (n === 1 ? '' : 's') + ' imported.'); }
+    };
+    rd.readAsText(file);
+  };
+  function escH(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  // the drop-down list, rebuilt each time it opens
+  window.rxRenderRecipeMenu = function () {
+    var box = document.getElementById('rxRecipeItems'); if (!box) return;
+    var list = recipes(), mode = currentMode === 'xy' ? 'xy' : 'ocean';
+    box.innerHTML = (list.length ? list.map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) { return (a.r.mode !== mode) - (b.r.mode !== mode); }).map(function (o) {
+      return '<button type="button" class="rx-menu-item" onclick="rxApplyRecipe(' + o.i + ')" title="Apply this recipe (saved ' + escH(o.r.saved) + ')">▶ ' + escH(o.r.name) + ' <span style="color:var(--hint);font-size:11px">· ' + modeName(o.r.mode) + '</span></button>';
+    }).join('') : '<div style="font-size:12px;color:var(--hint);padding:6px 10px;">No recipes yet</div>') +
+      '<div style="border-top:1px solid var(--border);margin:4px 0"></div>' +
+      '<button type="button" class="rx-menu-item" onclick="rxSaveRecipe()">＋ Save current settings as a recipe…</button>' +
+      '<button type="button" class="rx-menu-item" onclick="rxRecipeManager()">Manage, export, import…</button>';
+  };
+  window.rxRecipeManager = function () {
+    var ov = document.getElementById('recipeOverlay');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'recipeOverlay'; ov.className = 'rx-modal'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.addEventListener('click', function (e) { if (e.target === ov) ov.classList.remove('is-open'); }); document.body.appendChild(ov); }
+    var list = recipes();
+    ov.innerHTML = '<div class="rx-modal-card" style="width:min(640px,100%)"><div class="rx-modal-head"><h2>📋 Recipes</h2><button class="rx-modal-close" onclick="document.getElementById(\'recipeOverlay\').classList.remove(\'is-open\')" aria-label="Close">✕</button></div><div class="rx-modal-body">' +
+      '<div style="font-size:12px;color:var(--muted);margin:6px 0 10px;">A recipe is the processing, analysis and style settings of one workspace, saved under a name. Applying it changes only those settings (Ctrl+Z undoes it). Stored in this browser; export to share with your group.</div>' +
+      (list.length ? '<table class="peak-table"><thead><tr><th>Name</th><th>Workspace</th><th>Saved</th><th>Settings</th><th></th></tr></thead><tbody>' + list.map(function (r, i) {
+        return '<tr><td><b>' + escH(r.name) + '</b></td><td>' + modeName(r.mode) + '</td><td>' + escH(r.saved) + '</td><td>' + Object.keys(r.values).length + '</td><td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="rxApplyRecipe(' + i + ');document.getElementById(\'recipeOverlay\').classList.remove(\'is-open\')">Apply</button> <button class="btn btn-outline btn-sm" onclick="rxDeleteRecipe(' + i + ')">Delete</button></td></tr>';
+      }).join('') + '</tbody></table>' : '<div style="padding:10px 0;color:var(--muted)">No recipes yet. Set up the processing you like, then Recipes ▾ → Save current settings as a recipe.</div>') +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn btn-outline btn-sm" onclick="document.getElementById(\'recipeImport\').click()">↑ Import .json</button><button class="btn btn-outline btn-sm" onclick="rxExportRecipes()"' + (list.length ? '' : ' disabled') + '>↓ Export .json</button></div>' +
+      '<input type="file" id="recipeImport" accept=".json" style="display:none" onchange="rxImportRecipes(event)"></div></div>';
+    ov.classList.add('is-open');
+  };
+
   window.rxUndo = undo;
   window.rxRedo = redo;
   window.rxHistory = {
@@ -195,7 +275,8 @@
     // "Default settings" right after Collapse in the layout bar
     var collapse = document.getElementById('collapseBtn');
     if (collapse) collapse.insertAdjacentHTML('afterend',
-      '<button class="rx-hist-btn" id="rxDefaultsBtn" onclick="rxRestoreDefaults()" style="margin-left:6px" title="Put every setting back to its default in one click. Loaded data, file labels/groups and annotations are kept; Ctrl+Z undoes it.">⟲ Default settings</button>');
+      '<button class="rx-hist-btn" id="rxDefaultsBtn" onclick="rxRestoreDefaults()" style="margin-left:6px" title="Put every setting back to its default in one click. Loaded data, file labels/groups and annotations are kept; Ctrl+Z undoes it.">⟲ Default settings</button>' +
+      '<details class="rx-menu" id="rxRecipeMenu" style="margin-left:6px" ontoggle="if(this.open)rxRenderRecipeMenu()"><summary class="rx-hist-btn" title="Save the current settings under a name, or apply a saved set in one click">📋 Recipes ▾</summary><div class="rx-menu-pop" id="rxRecipeItems" style="left:0;right:auto;min-width:260px"></div></details>');
     // the ↶ ↷ buttons in the layout bar, before Reset
     var reset = document.querySelector('#layoutToolbar .layout-reset-btn');
     if (reset) {

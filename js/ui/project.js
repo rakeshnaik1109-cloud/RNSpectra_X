@@ -163,6 +163,12 @@ const MT_REFS = {
   lm: "Marquardt, D. W. (1963). An algorithm for least-squares estimation of nonlinear parameters. Journal of the Society for Industrial and Applied Mathematics, 11(2), 431–441.",
   welch: "Welch, B. L. (1947). The generalization of 'Student's' problem when several different population variances are involved. Biometrika, 34(1–2), 28–35.",
   ich: "ICH Q2(R1) (2005). Validation of analytical procedures: text and methodology. International Council for Harmonisation.",
+  karlsson: "Karlsson, R., Michaelsson, A. & Mattsson, L. (1991). Kinetic analysis of monoclonal antibody-antigen interactions with a new biosensor based analytical system. Journal of Immunological Methods, 145(1–2), 229–240.",
+  jackson: "Jackson, J. E. & Mudholkar, G. S. (1979). Control procedures for residuals associated with principal component analysis. Technometrics, 21(3), 341–349.",
+  ward: "Ward, J. H. (1963). Hierarchical grouping to optimize an objective function. Journal of the American Statistical Association, 58(301), 236–244.",
+  nnls: "Lawson, C. L. & Hanson, R. J. (1974). Solving Least Squares Problems. Prentice-Hall.",
+  mcr: "de Juan, A. & Tauler, R. (2021). Multivariate curve resolution: 50 years addressing the mixture analysis problem – a review. Analytica Chimica Acta, 1145, 59–78.",
+  leru: "Le Ru, E. C., Blackie, E., Meyer, M. & Etchegoin, P. G. (2007). Surface enhanced Raman scattering enhancement factors: a comprehensive study. Journal of Physical Chemistry C, 111(37), 13794–13803.",
   snv: "Barnes, R. J., Dhanoa, M. S. & Lister, S. J. (1989). Standard normal variate transformation and de-trending of near-infrared diffuse reflectance spectra. Applied Spectroscopy, 43(5), 772–777.",
   biolib: "RamanBiolib reference library (Open Database License): see the citation listed with each match."
 };
@@ -195,7 +201,7 @@ function buildRamanMethods() {
   if (nm) { steps.push(`spectra were ${nm}`); if (mtVal("normType") === "snv") refs.add("snv"); }
   const dv = parseInt(mtVal("rsDeriv")) || 0;
   if (dv) { steps.push(`${dv === 1 ? "first" : "second"}-derivative spectra were computed with a Savitzky–Golay filter (window ${mtNum("rsDerivWin")} points, order ${mtNum("rsDerivOrder")})`); refs.add("sg"); }
-  if (steps.length) parts.push(steps.map((s, i) => i === 0 ? s[0].toUpperCase() + s.slice(1) : s).join("; then ") + ", in that order.");
+  if (steps.length) parts.push(steps.map((s, i) => i === 0 ? s[0].toUpperCase() + s.slice(1) : s).join("; then ") + (steps.length > 1 ? ", in that order." : "."));
   const avg = mtVal("avgMode"), eb = mtVal("errBarY");
   if (avg === "groups" || avg === "grandavg") parts.push(`${avg === "groups" ? "Group" : "Grand"} mean spectra are shown${eb && eb !== "none" ? ` with ± ${eb === "sem" ? "standard error of the mean (SEM)" : "standard deviation (SD)"}` : ""}.`);
   if (document.getElementById("showPeaks")?.checked) parts.push(`Bands were located as local maxima with a topographic prominence of at least ${getPeakProminencePct()} % of the intensity range.`);
@@ -215,7 +221,8 @@ function buildXYMethods() {
   if (nm) { parts.push(`Each dataset was ${nm}.`); if (mtVal("xyNorm") === "snv") refs.add("snv"); }
   if (mtVal("xyGroupMode") === "groups" && groups.length) parts.push(`Replicates sharing a group name were averaged point by point and shown as mean ± ${mtVal("xyGroupErr") === "sem" ? "SEM" : "SD"}.`);
   const fm = mtVal("fitModel");
-  if (fm && fm !== "none") { parts.push(`A ${mtSel("fitModel").toLowerCase()} model was fitted by ${/linear|poly/.test(fm) ? "weighted linear" : "non-linear (Levenberg–Marquardt)"} least squares; parameter uncertainties are 1σ standard errors from the covariance matrix scaled by the reduced χ².`); if (!/linear|poly/.test(fm)) refs.add("lm"); }
+  if (fm === "custom") { const eq = (document.getElementById("fitCustomEq") || {}).value || ""; parts.push(`A user-defined model, y = ${eq.trim().replace(/^y\s*=\s*/i, "")}, was fitted by non-linear (Levenberg–Marquardt) least squares; parameter uncertainties are 1σ standard errors from the covariance matrix scaled by the reduced χ².`); refs.add("lm"); }
+  else if (fm && fm !== "none") { parts.push(`A ${mtSel("fitModel").toLowerCase()} model was fitted by ${/linear|poly/.test(fm) ? "weighted linear" : "non-linear (Levenberg–Marquardt)"} least squares; parameter uncertainties are 1σ standard errors from the covariance matrix scaled by the reduced χ².`); if (!/linear|poly/.test(fm)) refs.add("lm"); }
   if (typeof lastResonance !== "undefined" && lastResonance) {
     const R = lastResonance;
     const meth = { parabola: `the vertex of a least-squares parabola through the points within ±${mtVal("xyDipHalfWidth") || "1/10 of the window"} of the extreme point`, centroid: "the centroid of the part deeper than half its depth", min: "the extreme data point" }[mtVal("xyDipMethod")];
@@ -230,6 +237,11 @@ function buildXYMethods() {
         if (R.lodRes != null) { parts.push(`From the residual standard deviation of the calibration (ICH Q2), LOD = 3.3 s_y/x / S = ${fmtNum(R.lodRes)} and LOQ = 10 s_y/x / S = ${fmtNum(R.loqRes)}${mtVal("xyDipUnit") ? " " + mtVal("xyDipUnit") : ""}.`); refs.add("ich"); }
       }
     }
+  }
+  if (typeof lastKinetics !== "undefined" && lastKinetics && lastKinetics.summary && Number.isFinite(lastKinetics.summary.ka)) {
+    const K = lastKinetics, S = K.summary;
+    parts.push(`Sensorgrams were fitted with a 1:1 binding model: each association phase with R(t) = R₀ + R_eq(1 − e^(−k_obs t)) and each dissociation phase with a single exponential; k_a was the slope of k_obs against concentration and k_d the mean dissociation rate, giving k_a = ${fmtNum(S.ka)} M⁻¹ s⁻¹, k_d = ${fmtNum(S.kdD)} s⁻¹ and K_D = k_d/k_a = ${fmtNum(S.KD / K.scale)} ${K.unit}.`);
+    refs.add("karlsson");
   }
   return { text: parts.join(" "), refs: [...refs] };
 }

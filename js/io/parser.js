@@ -279,10 +279,15 @@ function parseXYTable(rows, sourceName) {
   const errLike = l => /(err|unc|σ|±|\bsd\b|\bsem\b|std|dev)/i.test(l || "");
   const errorLayout = nCols >= 3 && nCols <= 4 && (labels.length ? errLike(labels[2]) : true);
 
+  // In a header row whose first cell is text ("Wavelength [nm]"), a numeric
+  // cell is a name too: columns are often named by concentration (0.3125, 10).
+  const textHeader = labels.length > 0 && cellText(labels[0]) !== "" && !Number.isFinite(cellNum(labels[0]));
+  const isName = l => !!l && (textHeader || !Number.isFinite(cellNum(l)));
+
   const xs = data.map(r => cellNum(r[0]));
   if (nCols === 2 || errorLayout) {
     out.layout = errorLayout ? "errors" : "wide";
-    const s = { name: (labels[1] && !Number.isFinite(cellNum(labels[1]))) ? labels[1] : sourceName, x: [], y: [], ey: errorLayout ? [] : null, ex: errorLayout && nCols === 4 ? [] : null, info: "" };
+    const s = { name: isName(labels[1]) ? labels[1] : sourceName, x: [], y: [], ey: errorLayout ? [] : null, ex: errorLayout && nCols === 4 ? [] : null, info: "" };
     data.forEach((r, i) => {
       const y = cellNum(r[1]); if (!Number.isFinite(xs[i]) || !Number.isFinite(y)) return;
       s.x.push(xs[i]); s.y.push(y);
@@ -299,7 +304,7 @@ function parseXYTable(rows, sourceName) {
     // by name never lumps unrelated unnamed columns together.
     const fnRow = metaRows.find(r => /^file\s*name/i.test(cellText(r[0])));
     const fromFile = fnRow ? cellText(fnRow[c]).replace(/\.[^.]+$/, "") : "";
-    const named = labels[c] && !Number.isFinite(cellNum(labels[c])) ? labels[c] : fromFile;
+    const named = isName(labels[c]) ? labels[c] : fromFile;
     const s = { name: named || `${sourceName} · column ${c + 1}`, autoName: !named, x: [], y: [], ey: null, ex: null, info: "" };
     data.forEach((r, i) => { const y = cellNum(r[c]); if (Number.isFinite(xs[i]) && Number.isFinite(y)) { s.x.push(xs[i]); s.y.push(y); } });
     if (!s.x.length) continue;

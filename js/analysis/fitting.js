@@ -13,7 +13,105 @@
      about the fit — the default convention of most analysis packages.
 */
 function updateFitParams() {
-  document.getElementById('fitOrderWrap').style.display = (document.getElementById('fitModel').value === 'poly') ? 'flex' : 'none';
+  const m = document.getElementById('fitModel').value;
+  document.getElementById('fitOrderWrap').style.display = (m === 'poly') ? 'flex' : 'none';
+  const cw = document.getElementById('fitCustomWrap');
+  if (cw) cw.style.display = (m === 'custom') ? 'block' : 'none';
+  if (m === 'custom') customEqPreview();
+}
+
+
+/* ---------- custom equations ----------
+   The user types y = f(x) using x, parameter names, numbers, + − * / ^ ( ),
+   and the functions below. The text is tokenised and only whitelisted tokens
+   are passed on, so nothing else can run. ln = natural log, log = log10. */
+const CUSTOM_FUNCS = { exp: 'Math.exp', ln: 'Math.log', log: 'Math.log10', log10: 'Math.log10', sqrt: 'Math.sqrt',
+  sin: 'Math.sin', cos: 'Math.cos', tan: 'Math.tan', asin: 'Math.asin', acos: 'Math.acos', atan: 'Math.atan',
+  sinh: 'Math.sinh', cosh: 'Math.cosh', tanh: 'Math.tanh', abs: 'Math.abs', pow: 'Math.pow', min: 'Math.min', max: 'Math.max',
+  erf: 'customErf' };
+function customErf(z) {   // Abramowitz–Stegun 7.1.26
+  const t = 1 / (1 + 0.3275911 * Math.abs(z));
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+  return z >= 0 ? y : -y;
+}
+function compileCustomEquation(text) {
+  const src = String(text || '').trim().replace(/^\s*y\s*=\s*/i, '');
+  if (!src) return { error: 'Type an equation, e.g. A*exp(-x/t1)+c' };
+  // 1) tokenise
+  const re = /\s+|(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?|[A-Za-z_][A-Za-z_0-9]*|\*\*|[-+*/^(),]/y;
+  const toks = [];
+  for (let pos = 0; pos < src.length;) {
+    re.lastIndex = pos; const m = re.exec(src);
+    if (!m || m.index !== pos) return { error: `Unexpected character “${src[pos]}”` };
+    pos = re.lastIndex;
+    if (!/^\s+$/.test(m[0])) toks.push(m[0] === '**' ? '^' : m[0]);
+  }
+  // 2) recursive-descent parse to a JS expression (powers become Math.pow,
+  //    so −x^2 means −(x²) as on paper)
+  const params = []; let i = 0, usesX = false;
+  const peek = () => toks[i], fail = msg => { throw new Error(msg); };
+  const expect = t => { if (toks[i] !== t) fail(toks[i] === undefined ? 'Unbalanced brackets' : `Expected “${t}” near “${toks[i]}”`); i++; };
+  function expr() { let s = term(); while (peek() === '+' || peek() === '-') { const o = toks[i++]; s = `(${s} ${o} ${term()})`; } return s; }
+  function term() { let s = unary(); while (peek() === '*' || peek() === '/') { const o = toks[i++]; s = `(${s} ${o} ${unary()})`; } return s; }
+  function unary() { if (peek() === '-') { i++; return `(-${unary()})`; } if (peek() === '+') { i++; return unary(); } return power(); }
+  function power() { const b = primary(); if (peek() === '^') { i++; return `Math.pow(${b}, ${unary()})`; } return b; }
+  function primary() {
+    const t = toks[i];
+    if (t === undefined) fail('The equation ends too early');
+    if (t === '(') { i++; const s = expr(); expect(')'); return `(${s})`; }
+    if (/^(\d|\.)/.test(t)) { i++; return t; }
+    if (/^[A-Za-z_]/.test(t)) {
+      i++;
+      if (toks[i] === '(') {
+        if (!CUSTOM_FUNCS[t]) fail(`Unknown function “${t}”`);
+        i++; const args = [expr()];
+        while (peek() === ',') { i++; args.push(expr()); }
+        expect(')');
+        return `${CUSTOM_FUNCS[t]}(${args.join(', ')})`;
+      }
+      if (CUSTOM_FUNCS[t]) fail(`“${t}” is a function: write ${t}(…)`);
+      if (t === 'x') { usesX = true; return 'x'; }
+      if (t === 'pi' || t === 'PI') return 'Math.PI';
+      if (t === 'e') return 'Math.E';
+      let k = params.indexOf(t); if (k < 0) { params.push(t); k = params.length - 1; }
+      return `p[${k}]`;
+    }
+    fail(`Unexpected “${t}”`);
+  }
+  let js;
+  try {
+    js = expr();
+    if (i < toks.length) {
+      const prev = toks[i - 1], t = toks[i];
+      if (t === ')') fail('Unbalanced brackets');
+      if (prev && /^[\w.)]/.test(prev) && /^[\w.(]/.test(t)) fail(`Missing operator between “${prev}” and “${t}” (use *)`);
+      fail(`Unexpected “${t}”`);
+    }
+  } catch (e) { return { error: e.message }; }
+  if (!params.length) return { error: 'The equation has no parameters to fit' };
+  if (!usesX) return { error: 'The equation does not use x' };
+  let fn;
+  try { fn = new Function('x', 'p', '"use strict"; return ' + js + ';'); fn(1, params.map(() => 1)); }
+  catch (e) { return { error: 'Syntax error in the equation' }; }
+  return { fn, params, text: src };
+}
+function parseCustomStarts(text) {
+  const map = {};
+  String(text || '').split(/[,;\n]+/).forEach(part => {
+    const m = part.match(/^\s*([A-Za-z_]\w*)\s*=\s*([-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?)\s*$/);
+    if (m) map[m[1]] = +m[2];
+  });
+  return map;
+}
+function customFitSpec() {
+  const eq = document.getElementById('fitCustomEq'), st = document.getElementById('fitCustomP0');
+  return { equation: eq ? eq.value : '', starts: st ? st.value : '' };
+}
+function customEqPreview() {
+  const box = document.getElementById('fitCustomInfo'); if (!box) return;
+  const c = compileCustomEquation(customFitSpec().equation);
+  box.style.color = c.error ? 'var(--danger,#dc2626)' : '';
+  box.textContent = c.error ? c.error : `Parameters found: ${c.params.join(', ')}`;
 }
 
 
@@ -259,6 +357,33 @@ function fitModel(xIn, yIn, model, order, sigmaIn) {
     eqOf = q => hill
       ? `y = ${fmtNum(q[0])} + ${fmtNum(q[1])}·xⁿ/(${fmtNum(q[2])}ⁿ + xⁿ), n = ${fmtNum(q[3])}`
       : `y = ${fmtNum(q[0])} + ${fmtNum(q[1])}·x/(${fmtNum(q[2])} + x)`;
+  } else if (model === 'custom') {
+    const spec = (order && typeof order === 'object') ? order : customFitSpec();
+    const c = compileCustomEquation(spec.equation);
+    if (c.error) return null;
+    const starts = parseCustomStarts(spec.starts);
+    label = 'Custom'; names = c.params;
+    f = (xi, q) => c.fn(xi, q);
+    const ssOf = q => { let s2 = 0; for (let i = 0; i < n; i++) { const r = y[i] - f(x[i], q); s2 += w[i] * r * r; } return s2; };
+    // start from the user's values (1 where none given), then a few seeded
+    // restarts across the scales of x and y; keep the best converged fit
+    const base = names.map(nm => Number.isFinite(starts[nm]) ? starts[nm] : 1);
+    const free = names.map(nm => !Number.isFinite(starts[nm]));
+    const xRange = (x[n - 1] - x[0]) || 1, scales = [1, yRange, yMed || 1, xRange, xRange / 5, 1 / xRange, 0.1, 10];
+    let seed = 12345; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const tries = [base];
+    if (free.some(Boolean)) for (let t = 0; t < 40; t++) tries.push(base.map((v, j) => free[j] ? (rnd() < 0.15 ? -1 : 1) * scales[Math.floor(rnd() * scales.length)] * Math.exp((rnd() - 0.5) * 2) : v));
+    let best = null, bestSS = Infinity;
+    for (const p0 of tries) {
+      if (!Number.isFinite(ssOf(p0))) continue;
+      const fit = levenbergMarquardt(f, x, y, w, p0, 400);
+      if (!fit || !fit.p.every(Number.isFinite)) continue;
+      const s2 = ssOf(fit.p);
+      if (Number.isFinite(s2) && s2 < bestSS * (1 - 1e-9)) { bestSS = s2; best = fit; }
+    }
+    if (!best) return null;
+    p = best.p; converged = best.converged;
+    eqOf = () => `y = ${c.text}`;
   } else {
     return null;
   }
@@ -295,6 +420,23 @@ function fitModel(xIn, yIn, model, order, sigmaIn) {
 }
 
 
+// General non-linear least squares for any model f(x, p): Levenberg–Marquardt,
+// then 1σ standard errors from (JᵀWJ)⁻¹ scaled by the reduced χ² (unweighted:
+// by the residual variance). Used by sensorgram kinetics and custom equations.
+function lmFitWithErrors(f, x, y, p0, sigma) {
+  const n = x.length, k = p0.length;
+  if (n <= k) return null;
+  const w = sigma ? sigma.map(s => (s > 0 ? 1 / (s * s) : 1)) : new Array(n).fill(1);
+  const res = levenbergMarquardt(f, x, y, w, p0, 500);
+  if (!res || !res.p.every(Number.isFinite)) return null;
+  const p = res.p, dof = n - k, redChi2 = res.chi2 / dof;
+  const inv = fitInverse(fitNormalEquations(fitJacobian(f, x, p), w, new Array(n).fill(0)).A);
+  const errors = p.map((_, j) => inv && inv[j][j] >= 0 ? Math.sqrt(inv[j][j] * redChi2) : NaN);
+  const yhat = x.map(xi => f(xi, p)), ybar = y.reduce((a, v) => a + v, 0) / n;
+  let ssRes = 0, ssTot = 0; for (let i = 0; i < n; i++) { ssRes += (y[i] - yhat[i]) ** 2; ssTot += (y[i] - ybar) ** 2; }
+  return { values: p, errors, r2: ssTot ? 1 - ssRes / ssTot : NaN, ssRes, redChi2, n, k, converged: res.converged, predict: xi => f(xi, p) };
+}
+
 function fmtWithErr(v, se) {
   return Number.isFinite(se) ? `${fmtNum(v)} ± ${fmtNum(se)}` : fmtNum(v);
 }
@@ -306,7 +448,11 @@ function renderFitResultsBox(showEq) {
   let html = "";
   lastFitResults.forEach(fit => {
     if (fit.failed) {
-      html += `<div class="fit-result"><b>Fit — ${esc(fit.datasetName)}</b><div style="font-size:13px;color:var(--danger,#dc2626);margin-top:4px;">This model could not be fitted: too few valid points, or the data do not suit the model (power and logarithmic fits need x &gt; 0).</div></div>`;
+      const cErr = fit.model === 'custom' ? compileCustomEquation(customFitSpec().equation).error : null;
+      const why = fit.model === 'custom'
+        ? (cErr ? `The equation could not be read: ${esc(cErr)}.` : 'The custom equation could not be fitted: too few valid points, or it gives non-numeric values for these data. Try start values closer to the expected result.')
+        : 'This model could not be fitted: too few valid points, or the data do not suit the model (power and logarithmic fits need x &gt; 0).';
+      html += `<div class="fit-result"><b>Fit — ${esc(fit.datasetName)}</b><div style="font-size:13px;color:var(--danger,#dc2626);margin-top:4px;">${why}</div></div>`;
       return;
     }
     let rows = "";
