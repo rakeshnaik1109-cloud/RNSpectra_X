@@ -14,7 +14,7 @@
 
   var TABS = {
     ocean: { bar: 'oceanResultTabs', items: [['peakTableSection', '🔬 Peaks'], ['idSection', '🧬 Identify'], ['rtSection', '📊 Analysis'], ['oceanComparisonSection', '⇄ Compare']] },
-    xy:    { bar: 'xyResultTabs',    items: [['xyDipSection', '◎ Resonance'], ['xyKinSection', '⏱ Kinetics'], ['xyComparisonSection', '⇄ Compare']] }
+    xy:    { bar: 'xyResultTabs',    items: [['xyDipSection', '◎ Resonance'], ['xyKinSection', '⏱ Kinetics'], ['xyToolSection', '🧮 Tools'], ['xyComparisonSection', '⇄ Compare']] }
   };
   var active = { ocean: null, xy: null };
 

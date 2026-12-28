@@ -38,7 +38,7 @@
       veil.innerHTML =
         '<div class="drop-veil-card">' +
         '<strong>Drop to load spectra</strong>' +
-        '<span>.txt .csv .dat .asc .spc .dpt .jdx .tsv · XY mode also .xlsx .xls .ods</span>' +
+        '<span>.txt .csv .dat .asc .spc .dpt .jdx .tsv · Renishaw .wdf · Bruker OPUS · XY mode also .xlsx .xls .ods</span>' +
         '</div>';
       document.body.appendChild(veil);
     }

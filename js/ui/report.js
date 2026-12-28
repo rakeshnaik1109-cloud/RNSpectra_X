@@ -12,7 +12,7 @@
 
   var SECTIONS = {
     ocean: ['peakTableSection', 'idSection', 'rtSection', 'oceanComparisonSection'],
-    xy: ['fitResultBox', 'xyDipSection', 'xyKinSection', 'xyComparisonSection']
+    xy: ['fitResultBox', 'fitCompareBox', 'xyDipSection', 'xyKinSection', 'xyToolSection', 'xyComparisonSection']
   };
 
   function cellText(td) {
@@ -46,7 +46,7 @@
       var id = SECTIONS[mode][s], el = document.getElementById(id);
       if (!el || el.style.display === 'none' || !el.innerText.trim()) continue;
       var h = el.querySelector('h3');
-      var title = h ? h.innerText.replace(/[▼▲]/g, '').trim() : (id === 'fitResultBox' ? 'Curve fit' : '');
+      var title = h ? h.innerText.replace(/[▼▲]/g, '').trim() : (id === 'fitResultBox' ? 'Curve fit' : id === 'fitCompareBox' ? 'Model comparison' : '');
       blocks.push({ type: 'heading', text: title });
       var seen = new Set();
       var nodes = el.querySelectorAll('.fit-result, #idSummary, #rtBody > div:not(.fit-result):not([style*="overflow"]), table, .js-plotly-plot');
@@ -65,7 +65,7 @@
           seen.add(n);
         } else if (n.querySelector('table')) {
           // a fit box: its own lines, then its table
-          var lead = [...n.childNodes].filter(function (c) { return c.nodeName !== 'TABLE'; }).map(function (c) { return (c.innerText || c.textContent || '').trim(); }).filter(Boolean).join(' — ');
+          var lead = [...n.childNodes].filter(function (c) { return c.nodeName !== 'TABLE' && !(c.nodeType === 1 && (c.classList.contains('js-plotly-plot') || c.querySelector('.js-plotly-plot, table'))); }).map(function (c) { return (c.innerText || c.textContent || '').trim(); }).filter(Boolean).join(' — ');
           if (lead) blocks.push({ type: 'text', text: lead });
         } else { var t = n.innerText.trim(); if (t) blocks.push({ type: 'text', text: t }); seen.add(n); }
       }

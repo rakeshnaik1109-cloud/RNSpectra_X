@@ -320,6 +320,44 @@ for example `A*exp(-x/t1) + B*exp(-x/t2) + c` or
 Every parameter is reported ± its standard error with R² and the other
 statistics, as for the built-in models.
 
+**Bands, residuals and model choice.** Tick *Confidence band* (where the true
+curve lies) or *Prediction band* (where a new measurement will fall; wider) and
+choose 90, 95 or 99 %. *Residual plot* shows data − fit under the fit results
+with the Durbin–Watson statistic; the points should scatter evenly around zero.
+**⚖ Compare models** fits the common models to the first dataset and ranks them
+by AICc (lowest is best; a difference under 2 means about equally good), with
+Akaike weights, BIC and F-tests for nested models (linear → quadratic → cubic,
+Langmuir → Hill).
+
+**Global fit.** Tick *Global fit (shared parameters)*, then tick the parameters
+that all datasets share (e.g. K). The others are fitted per dataset. The fit
+results show the shared values and an F-test against separate fits.
+
+### 3.3b Calibration, calculators and area (⑦ Tools)
+Choose a tool, fill in its fields and press **🧮 Run**; the result, its plot and
+a CSV appear in the 🧮 Tools tab under the plot.
+* **Unknown from calibration** — fit the calibration curve in ③ first. Type the
+  signal of each unknown, replicates separated by commas, one unknown per line,
+  and an optional dilution factor. Each unknown is reported with its standard
+  error and confidence interval; values outside the calibrated range are
+  flagged, not extrapolated.
+* **Standard addition** — X = concentration added, Y = signal. The result is the
+  concentration in the (diluted) sample, with its error.
+* **Area under the curve** — between two X limits (blank = all), optionally above
+  a straight baseline; also the centroid and the extremum.
+* **Tauc band gap** — load an absorbance (or reflectance) spectrum, choose the X
+  unit (nm or eV), the transition type and whether to use Kubelka–Munk. Leave the
+  fit range blank to find the linear region automatically.
+* **XRD** — 2θ in degrees; choose the X-ray line, K and the instrumental
+  broadening. Peaks are found automatically or typed (`28.4, 47.3, 56.1`). Gives
+  d-spacing and Scherrer size per peak, and a Williamson–Hall plot with ≥ 3 peaks.
+* **Stern–Volmer** — X = quencher concentration (M), Y = intensity (include the
+  [Q] = 0 points). Gives K<sub>SV</sub>; with τ₀ (ns) also k<sub>q</sub>.
+
+The **Units, Transforms & Derivative** fold at the top of ② Processing converts
+X (nm ↔ eV, nm ↔ cm⁻¹) and Y (absorbance ↔ transmittance, Kubelka–Munk, log)
+and takes 1st or 2nd derivatives. A hint offers matching axis titles.
+
 ### 3.3a Resonance tracking (dip vs concentration)
 For SPR / LSPR sensors, or any sensor read out by the position of a dip or
 peak: **⑤ Resonance Tracking**.
@@ -456,6 +494,34 @@ history.
   works exactly as before.
 * **File ▾** in the header holds *Save project*, *Open project* and *Methods
   text*.
+
+### Binary instrument files
+Renishaw WiRE `.wdf` and Bruker OPUS (`.0`, `.1`, …) files load directly, in
+either mode. A `.wdf` series gives one entry per spectrum; a `.wdf` map opens
+under 🔬 Analysis → Raman / SERS map. For OPUS the absorbance spectrum is used
+when present. WITec project files (`.wip`) are not readable; export the spectra
+as text from WITec Project.
+
+### Exporting everything, and the CSV header
+**🗜 All files (.zip)** (Export menu, or File ▾ → Export all files) downloads one
+`.zip` with a CSV per spectrum (every processing stage) or per dataset, in
+folders by group, and a README of the settings. Every CSV the app writes starts
+with `#` lines recording the software, date, files, Methods text and the
+settings changed from their defaults; untick **Settings header in CSV exports**
+in the File menu to leave them out. The app skips these lines when the file is
+loaded again.
+
+### Sharing settings as a link
+**File ▾ → 🔗 Copy settings link** copies a link that opens RNSpectraX in the
+same mode with your settings. Only settings are in the link, never data.
+Opening it applies them in one step (Ctrl+Z undoes it).
+
+### Colour palettes, tour and sample data
+**Colour palette** (in Style, both modes) recolours every file at once:
+Okabe–Ito and Tol (safe for colour-blind readers), viridis, greyscale, and
+NPG-, AAAS- and Lancet-style colours. The choice is remembered.
+**🧭 Guided tour** and **🧪 Load sample data** are in the File menu and on the
+empty plot.
 
 ### Drag and drop
 Drop spectrum files anywhere on the window. Whichever mode is active receives

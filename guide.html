@@ -113,8 +113,14 @@ footer{font-size:13px;color:var(--hint);border-top:1px solid var(--border);margi
   <a href="#resonance">Resonance tracking</a>
   <a href="#lod">Sensitivity, LOD, LOQ</a>
   <a href="#kinetics">Binding kinetics</a>
+  <a href="#fitbands">Bands, residuals, model choice</a>
+  <a href="#globalfit">Global fitting</a>
+  <a href="#calib">Unknowns &amp; standard addition</a>
+  <a href="#xytools">Transforms, area, Tauc, XRD, Stern–Volmer</a>
   <b>Figures</b>
   <a href="#figures">Panels, broken axes, reports</a>
+  <a href="#formats">File formats</a>
+  <a href="#sharing">ZIP export, CSV header, links, palettes</a>
   <b>More</b>
   <a href="#cite">How to cite</a>
 </nav>
@@ -700,6 +706,76 @@ reliable only when every curve reaches a plateau.</p>
 dissociation; name the curves by concentration (e.g. <code>25 nM</code>). Mass transport,
 heterogeneous surfaces and drift make real data deviate from 1:1; look at the residuals.</p>
 
+<!-- ═══════════════════ FIT BANDS ═══════════════════ -->
+<h2 id="fitbands">Confidence and prediction bands, residuals and model choice</h2>
+<ul>
+<li><b>Confidence band</b> (③ Curve Fitting): where the <i>true curve</i> lies, from the parameter
+covariance by the delta method, ŷ ± t·√(gᵀCg), with g the gradient of the model with respect to
+the parameters and t the Student quantile for n − k degrees of freedom.</li>
+<li><b>Prediction band</b>: where a <i>new single measurement</i> is expected,
+ŷ ± t·√(gᵀCg + s²). It is always wider, and it is the band to quote for "a new sample will read
+within …". Choose 90, 95 or 99 %.</li>
+<li><b>Residual plot</b>: data − fit (scaled by 1/σ for weighted fits). Points should scatter
+evenly around zero; a curve or a funnel means the model or the weighting is wrong. The
+Durbin–Watson statistic (≈ 2 for independent residuals, below about 1.5 a warning) tests for
+runs.</li>
+<li><b>⚖ Compare models</b> fits the common models to the first dataset and ranks them by the
+corrected Akaike criterion AICc = n ln(RSS/n) + 2K + 2K(K+1)/(n − K − 1), with K = parameters + 1.
+ΔAICc &lt; 2: about equally supported; &gt; 10: essentially no support. Akaike weights give each
+model's relative probability; BIC is shown as well. For nested pairs (linear → quadratic →
+cubic, Langmuir → Hill) an extra-sum-of-squares F-test says whether the extra parameter is
+justified.</li>
+</ul>
+
+<h2 id="globalfit">Global fitting with shared parameters</h2>
+<p>Tick <b>Global fit</b> and choose which parameters are shared by all datasets (e.g. one K
+for binding curves measured at several surface densities, or one lifetime τ for several decays);
+the others are fitted per dataset. All datasets are fitted together by Levenberg–Marquardt, so
+a shared parameter uses every point and has a smaller error. The summary reports an F-test of the
+global fit against separate fits: p &gt; 0.05 means sharing the parameter is consistent with
+the data.</p>
+
+<!-- ═══════════════════ CALIBRATION ═══════════════════ -->
+<h2 id="calib">Unknowns from a calibration curve, and standard addition</h2>
+<ul>
+<li><b>Unknown from calibration</b> (⑦ Tools): type the measured signal of each unknown (several
+replicates separated by commas, one unknown per line). The concentration is read back from the
+fitted curve. For a straight line the confidence interval is the standard one
+(Miller &amp; Miller): s<sub>x0</sub> = (s<sub>y/x</sub>/b)·√(1/m + 1/n + (ȳ₀ − ȳ)²/(b²·Σ(xᵢ − x̄)²)),
+with m replicates of the unknown; for curved models it comes from the delta method. A value
+outside the calibrated range is reported as such and not extrapolated. A dilution factor scales
+the result.</li>
+<li><b>Standard addition</b>: the sample is spiked with known amounts (X = added concentration,
+Y = signal). The line is extrapolated to Y = 0; the concentration in the sample is
+intercept/slope, with s = (s<sub>y/x</sub>/|b|)·√(1/n + ȳ²/(b²·Σ(xᵢ − x̄)²)). Use it when the
+sample matrix changes the sensitivity.</li>
+</ul>
+
+<!-- ═══════════════════ XY TOOLS ═══════════════════ -->
+<h2 id="xytools">Unit transforms, derivatives, area and domain calculators</h2>
+<ul>
+<li><b>Units, Transforms &amp; Derivative</b> (② Processing): X in nm ↔ eV (E = 1239.84/λ) or
+nm ↔ cm⁻¹; Y absorbance ↔ transmittance (A = −log₁₀ T, T as fraction or %), reflectance →
+Kubelka–Munk F(R) = (1 − R)²/2R, log₁₀ or ln. Then optional 1st/2nd Savitzky–Golay derivative.
+Transforms are applied before smoothing and normalisation.</li>
+<li><b>Area under the curve</b>: trapezoidal integration between two X limits, optionally above
+a straight baseline through the end points, with the centroid and the extremum.</li>
+<li><b>Tauc band gap</b>: (αhν)<sup>1/r</sup> against hν, with r = 1/2 (direct allowed),
+2 (indirect allowed), 3/2 or 3 (forbidden). A straight line is fitted over the steep linear
+region (chosen automatically as the steepest window with R² ≥ 0.99, or typed) and extrapolated
+to zero: E<sub>g</sub> = −intercept/slope, with its error. For diffuse reflectance use the
+Kubelka–Munk function in place of α.</li>
+<li><b>XRD</b>: d = λ/(2 sin θ) (Bragg); crystallite size by Scherrer, D = Kλ/(β cos θ), with β
+the FWHM in radians after subtracting instrumental broadening (β² = β²<sub>obs</sub> − β²<sub>inst</sub>);
+K ≈ 0.9 for spherical crystallites. Peaks are found automatically or typed, and each is fitted with
+a Gaussian. With three or more peaks a Williamson–Hall plot, β cos θ = Kλ/D + 4ε sin θ,
+separates size from microstrain ε. Scherrer sizes above ~100–200 nm are not reliable.</li>
+<li><b>Stern–Volmer</b>: F₀/F = 1 + K<sub>SV</sub>[Q], with F₀ the mean signal at [Q] = 0. With the
+unquenched lifetime τ₀ the bimolecular constant is k<sub>q</sub> = K<sub>SV</sub>/τ₀; values well above
+~10¹⁰ M⁻¹ s⁻¹ suggest static quenching or binding. Upward curvature (tested by an F-test against a
+quadratic) points to combined static and dynamic quenching.</li>
+</ul>
+
 <!-- ═══════════════════ FIGURES ═══════════════════ -->
 <h2 id="figures">Stacked panels, broken axes, multi-panel figures and reports</h2>
 <ul>
@@ -712,6 +788,43 @@ hide data that matter.</li>
 plots in a grid with (a), (b), (c) labels and exports SVG, PNG or TIFF at a chosen DPI.</li>
 <li><b>Report</b> (File menu): a PDF or Word document with the plot, result tables and
 plots, the Methods text and references.</li>
+</ul>
+
+<!-- ═══════════════════ FORMATS ═══════════════════ -->
+<h2 id="formats">File formats</h2>
+<ul>
+<li><b>Text</b>: two or more columns (tab, comma, semicolon or spaces; decimal commas are read),
+with header lines from Ocean Optics, Horiba LabSpec, Renishaw WiRE, Bruker, WITec and others;
+JCAMP-DX; Galactic SPC.</li>
+<li><b>Renishaw WiRE .wdf</b> (binary): single spectra, series (one entry per spectrum) and maps
+(open a map under 🔬 Analysis → Raman / SERS map; X–Y positions come from the file). A
+wavelength axis is converted to Raman shift with the laser line stored in the file.</li>
+<li><b>Bruker OPUS</b> (<code>.0</code>, <code>.1</code>, …): the absorbance (AB) spectrum when present,
+otherwise the sample or reference single channel, with the X axis from the file's FXV/LXV/NPT
+parameters, in both modes.</li>
+<li><b>WITec</b> project files (<code>.wip</code>) are a proprietary format that is not documented
+publicly; export spectra from WITec Project as text (Export → Table/ASCII), which RNSpectraX reads.</li>
+</ul>
+
+<!-- ═══════════════════ SHARING ═══════════════════ -->
+<h2 id="sharing">ZIP export, CSV header, settings links, palettes and the tour</h2>
+<ul>
+<li><b>All files as .zip</b> (Export or File menu): every loaded spectrum processed with the
+current settings, one CSV each with every processing stage (XY: one CSV per dataset), in folders
+by group, with a README of the settings.</li>
+<li><b>Settings header in CSV exports</b> (File menu, on by default): every CSV starts with lines
+beginning with <code>#</code> naming the software, date, files, the Methods text and every setting
+changed from its default, so the file documents how it was made. RNSpectraX itself skips these
+lines when a file is loaded again; most programs can be told to treat <code>#</code> as a comment.</li>
+<li><b>🔗 Copy settings link</b>: a link that opens RNSpectraX with your current settings (only
+those changed from the defaults), e.g. for a colleague or a lab protocol. The settings travel in the
+part of the address after <code>#</code>, which is never sent to a server, and no data files are
+included. Opening the link applies them as one step that Ctrl+Z undoes.</li>
+<li><b>Colour palettes</b> (Style): colour-blind-safe sets (Okabe–Ito; Paul Tol's bright and muted),
+viridis for ordered series, greyscale for print, and NPG-, AAAS- and Lancet-style journal colours.
+The choice recolours the loaded files and is kept for later sessions.</li>
+<li><b>🧭 Guided tour</b> and <b>🧪 Load sample data</b> (File menu, or on the empty plot) walk through
+the panels and load small synthetic datasets to try every feature.</li>
 </ul>
 
 <!-- ═══════════════════ CITE ═══════════════════ -->

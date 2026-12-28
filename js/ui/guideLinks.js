@@ -11,7 +11,8 @@
     [/^Despiking/, 'despike'], [/^Baseline Correction/, 'baseline'], [/^Smoothing/, 'smoothing'],
     [/^Normalization/, 'normalisation'], [/^Calibration, Regions/, 'calibration'],
     [/^③ Averaging/, 'averaging'], [/^🧬 Identify/, 'identify'], [/^🔬 Analysis/, 'peakfit'],
-    [/^③ Curve Fitting/, 'xyfit'], [/^⑤ Resonance/, 'resonance'], [/^⑥ Binding Kinetics/, 'kinetics']
+    [/^③ Curve Fitting/, 'xyfit'], [/^⑤ Resonance/, 'resonance'], [/^⑥ Binding Kinetics/, 'kinetics'],
+    [/^⑦ Calibration/, 'calib'], [/^Units, Transforms/, 'xytools']
   ];
   window.rxGuideUrl = function (anchor) { return (window.RNSX_GUIDE_URL || GUIDE) + (anchor ? '#' + anchor : ''); };
   // Every guide link opens the same named tab, so the app is never left and
@@ -43,6 +44,12 @@
       var link = document.querySelector('#oceanSecAnalysis .rx-guide-link');
       var to = { peakfit: 'peakfit', ratio: 'ratio', pca: 'pca', diff: 'difference', outlier: 'outliers', hca: 'hca', unmix: 'unmix', track: 'track', ef: 'ef', map: 'map' }[tool.value];
       if (link && to) link.href = rxGuideUrl(to);
+    });
+    // the XY Tools selector likewise
+    var xt = document.getElementById('xyToolSel');
+    if (xt) xt.addEventListener('change', function () {
+      var link = document.querySelector('#xySecTools .rx-guide-link');
+      if (link) link.href = rxGuideUrl(xt.value === 'unknown' || xt.value === 'stdadd' ? 'calib' : 'xytools');
     });
   });
 })();

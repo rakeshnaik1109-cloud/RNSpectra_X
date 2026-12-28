@@ -1204,10 +1204,15 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
           <button type="button" class="rx-menu-item" onclick="saveProject()" title="Save everything — spectra, settings, groups, annotations — as one .rnsx project file">💾 Save project (.rnsx)</button>
           <button type="button" class="rx-menu-item" onclick="openProjectDialog()" title="Open a .rnsx project file">📂 Open project…</button>
           <button type="button" class="rx-menu-item" onclick="showMethodsText()" title="Write a Methods paragraph from the current settings">📝 Methods text</button>
+          <button type="button" class="rx-menu-item" onclick="rxShareLink()" title="Copy a link that opens RNSpectraX with your current settings (data files are not included)">🔗 Copy settings link</button>
+          <button type="button" class="rx-menu-item" onclick="downloadAllZip()" title="Every loaded file, processed with the current settings, as CSVs in one .zip (folders by group)">🗜 Export all files (.zip)</button>
+          <label class="rx-menu-item" style="cursor:pointer" title="Start every exported CSV with # lines naming the software, date, files, Methods text and changed settings"><input type="checkbox" class="csvProvToggle" checked onchange="setCsvProvenance(this.checked)" style="margin-right:6px">Settings header in CSV exports</label>
           <button type="button" class="rx-menu-item" onclick="downloadReportPDF()" title="Figure, results, statistics, Methods text and references in one PDF">📄 Report as PDF</button>
           <button type="button" class="rx-menu-item" onclick="downloadReportWord()" title="The same report as a Word document (.doc) you can edit">📝 Report as Word</button>
           <button type="button" class="rx-menu-item" onclick="showFigureComposer()" title="Combine any of the plots into one figure with (a), (b), (c) panel labels">🧩 Compose multi-panel figure…</button>
           <button type="button" class="rx-menu-item" onclick="showCitation()" title="How to cite RNSpectraX: APA and BibTeX with the DOI">📑 Cite RNSpectraX</button>
+          <button type="button" class="rx-menu-item" onclick="rxStartTour()" title="A short guided tour of the panels, with sample data">🧭 Guided tour</button>
+          <button type="button" class="rx-menu-item" onclick="rxLoadSample()" title="Load a small synthetic dataset to try the features">🧪 Load sample data</button>
         </div>
       </details>
       <input type="file" id="projectFileInput" accept=".rnsx,.json" style="display:none" onchange="openProjectFile(event)"/>
@@ -1261,7 +1266,7 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
           <div class="section-card" id="oceanSecData">
             <div class="section-title">① Data Input</div>
             <div class="info-box">Auto-detects Ocean Optics, Horiba/LabSpec, Renishaw WiRE, Bruker, WITec, JCAMP-DX, or plain 2-column.</div>
-            <input type="file" id="fileInput" multiple accept=".txt,.csv,.dat,.asc,.spc,.dpt,.jdx,.dx,.tsv" style="display:none">
+            <input type="file" id="fileInput" multiple accept=".txt,.csv,.dat,.asc,.spc,.dpt,.jdx,.dx,.tsv,.wdf,.0,.1,.2,.3,.4,.5,.6,.7,.8,.9,.opus" style="display:none">
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
               <button class="btn btn-primary btn-sm" onclick="document.getElementById('fileInput').click()">+ Add Files</button>
               <button class="btn btn-outline btn-sm" onclick="clearAllOceanFiles()">✕ Clear</button>
@@ -1545,6 +1550,7 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
                 <div class="field"><label>Journal Preset</label>
                   <select id="journalPreset" onchange="applyJournalPreset('')"></select>
                 </div>
+                <div class="field" id="paletteSlot" title="Trace colours for all files: colour-blind-safe (Okabe–Ito, Tol) or journal-style sets"></div>
                 <div class="field"><label>Font Family</label>
                   <select id="fontFamily" onchange="triggerInteractiveReplotStyleOnly('ocean')">
                     <option value="auto" selected>Auto (Georgia/Arial Black)</option>
@@ -2031,8 +2037,8 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
               </div>
 
               <div id="rtPane_map" style="display:none;margin-top:10px;">
-                <div class="info-box">A Raman or SERS map: one spectrum per (x, y) position. Every spectrum is processed like the plot, then one value per pixel is shown as a heat map, with its uniformity (RSD). Formats: four columns <i>X, Y, Raman shift, intensity</i> (Renishaw WiRE and most text exports), or a table of <i>x, y, intensities</i> under a row of Raman shifts (Horiba LabSpec, WITec).</div>
-                <div class="field"><label>Map file</label><input type="file" id="rtMapFile" accept=".txt,.csv,.dat,.tsv" onchange="loadRamanMapFile(event)"/></div>
+                <div class="info-box">A Raman or SERS map: one spectrum per (x, y) position. Every spectrum is processed like the plot, then one value per pixel is shown as a heat map, with its uniformity (RSD). Formats: Renishaw WiRE <b>.wdf</b> maps, four columns <i>X, Y, Raman shift, intensity</i> (WiRE and most text exports), or a table of <i>x, y, intensities</i> under a row of Raman shifts (Horiba LabSpec, WITec).</div>
+                <div class="field"><label>Map file</label><input type="file" id="rtMapFile" accept=".txt,.csv,.dat,.tsv,.wdf" onchange="loadRamanMapFile(event)"/></div>
                 <div id="rtMapInfo" style="font-size:11px;color:var(--muted);margin:4px 0 6px;"></div>
                 <div class="grid">
                   <div class="field"><label>Map</label><select id="rtMapMetric"><option value="height" selected>Band height</option><option value="area">Band area</option><option value="ratio">Band ratio A / B</option><option value="total">Total intensity</option><option value="pc1">PC1 score</option></select></div>
@@ -2065,6 +2071,7 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
               <button class="btn btn-green btn-sm" onclick="downloadPlottedData()">↓ Plotted CSV</button>
               <button class="btn btn-secondary btn-sm" onclick="sendToRNBeamX('plot-wrapper')" title="Send this plot to RNBeamX to combine it with an optical-setup figure">→ RNBeamX</button>
               <button class="btn btn-green btn-sm" onclick="downloadProcessingStages()" title="One CSV per file: Raw, Despiked, Baseline, Baseline-Corrected, Smoothed, Normalized">↓ Stage-by-Stage Data</button>
+              <button class="btn btn-green btn-sm" onclick="downloadAllZip('ocean')" title="All files with every processing stage, one CSV each, in one .zip (folders by group)">🗜 All files (.zip)</button>
             </div>
           </details>
         </div>
@@ -2076,7 +2083,8 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
         <div class="plot-empty-state" id="oceanEmptyState">
           <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="4" y="44" width="56" height="2" rx="1" fill="#64748b"/><polyline points="4,44 18,20 30,32 42,16 60,44" stroke="#64748b" stroke-width="2.5" fill="none" stroke-linejoin="round"/><circle cx="18" cy="20" r="3" fill="#2563eb"/><circle cx="30" cy="32" r="3" fill="#16a34a"/><circle cx="42" cy="16" r="3" fill="#dc2626"/></svg>
           <h3>Load spectral files to begin</h3>
-          <p>Add .txt, .csv, .dat, .asc, .spc, .jdx or any plain 2-column file<br>from the controls panel. Supports Ocean Optics, Horiba, Renishaw, Bruker, WITec &amp; JCAMP-DX.</p>
+          <p>Add .txt, .csv, .dat, .asc, .spc, .jdx or any plain 2-column file<br>from the controls panel. Supports Ocean Optics, Horiba, Renishaw (incl. binary .wdf), Bruker OPUS, WITec text exports &amp; JCAMP-DX.</p>
+          <div class="rx-empty-actions" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary btn-sm" onclick="rxLoadSample('ocean')">🧪 Load sample data</button><button class="btn btn-outline btn-sm" onclick="rxStartTour('ocean')">🧭 Take the tour</button></div>
         </div>
 
         <div id="plot-wrapper" style="display:none;"></div>
@@ -2185,6 +2193,7 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
             <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecStyle')">④ Style &amp; Export</button>
             <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecDip')">⑤ Resonance</button>
             <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecKin')">⑥ Kinetics</button>
+            <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecTools')">⑦ Tools</button>
           </div>
 
           <!-- ① DATA INPUT -->
@@ -2238,7 +2247,7 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
             </div>
 
             <div id="xyInputFile" class="hidden">
-              <input type="file" id="xyFileInput" multiple accept=".csv,.txt,.dat,.tsv,.xlsx,.xlsm,.xls,.ods" style="display:none">
+              <input type="file" id="xyFileInput" multiple accept=".csv,.txt,.dat,.tsv,.xlsx,.xlsm,.xls,.ods,.wdf,.0,.1,.2,.3,.4,.5,.6,.7,.8,.9,.opus" style="display:none">
               <div class="info-box" style="margin-bottom:8px">CSV, TXT or Excel. A table with one X column and several Y columns (e.g. a spectrometer export with a wavelength column and one column per spectrum) is split into one dataset per column and plotted together. Header rows such as <code>Int.time[ms]--&gt;</code> are read as file information.</div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
                 <button class="btn btn-primary btn-sm" onclick="document.getElementById('xyFileInput').click()">+ Add Files</button>
@@ -2301,6 +2310,46 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
           <div class="section-card" id="xySecProcess">
             <div class="section-title">② Preprocessing Pipeline</div>
 
+            <!-- 2·. Units, transforms & derivative -->
+            <div class="collapsible-header" onclick="toggleSection(this)">
+              <div class="section-title" style="margin:0">Units, Transforms &amp; Derivative</div>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="collapsible-body" style="max-height:0px">
+              <div style="height:10px"></div>
+              <div class="grid">
+                <div class="field"><label>X transform</label>
+                  <select id="xyXTransform" onchange="updateXYTransformHint()">
+                    <option value="none">None</option>
+                    <option value="nm2ev">Wavelength (nm) → energy (eV)</option>
+                    <option value="ev2nm">Energy (eV) → wavelength (nm)</option>
+                    <option value="nm2cm">Wavelength (nm) → wavenumber (cm⁻¹)</option>
+                    <option value="cm2nm">Wavenumber (cm⁻¹) → wavelength (nm)</option>
+                  </select>
+                </div>
+                <div class="field"><label>Y transform</label>
+                  <select id="xyYTransform" onchange="updateXYTransformHint()">
+                    <option value="none">None</option>
+                    <option value="a2t">Absorbance → transmittance (%)</option>
+                    <option value="t2a">Transmittance (%) → absorbance</option>
+                    <option value="tf2a">Transmittance (0–1) → absorbance</option>
+                    <option value="r2km">Reflectance (%) → Kubelka–Munk F(R)</option>
+                    <option value="rf2km">Reflectance (0–1) → Kubelka–Munk F(R)</option>
+                    <option value="log10">log₁₀ y</option>
+                    <option value="ln">ln y</option>
+                  </select>
+                </div>
+                <div class="field"><label>Derivative</label>
+                  <select id="xyDeriv"><option value="0">None</option><option value="1">1st (dy/dx)</option><option value="2">2nd (d²y/dx²)</option></select>
+                </div>
+                <div class="field"><label>Derivative window (pts)</label><input type="number" id="xyDerivWin" value="9" min="3" step="2" title="Savitzky–Golay window: wider is smoother"/></div>
+              </div>
+              <div id="xyTransformHint" style="font-size:12px;margin-top:6px;"></div>
+              <div style="font-size:11px;color:var(--hint);margin-top:6px;line-height:1.5;">Applied first, to every dataset: transform → smoothing → derivative → normalisation. Derivatives are Savitzky–Golay (local polynomial) derivatives in units of y per x. Error columns are dropped when Y or X is transformed.</div>
+            </div>
+
+            <div style="height:12px;border-top:1px solid var(--border);margin-top:12px;"></div>
+
             <!-- 2a. Smoothing -->
             <div class="collapsible-header" onclick="toggleSection(this)">
               <div class="section-title" style="margin:0">Smoothing</div>
@@ -2357,7 +2406,7 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
               <div class="section-title" style="margin:0">③ Curve Fitting &amp; Regression</div>
               <span class="chevron">▼</span>
             </div>
-            <div class="collapsible-body" style="max-height:500px">
+            <div class="collapsible-body" style="max-height:none">
               <div style="height:10px"></div>
               <div class="info-box">Fits the first dataset (or all if "Fit all" is on) by least squares (Levenberg–Marquardt for non-linear models). Reports every parameter with its standard error, R², adjusted R², RSS and reduced χ². When a Y-error column is present the fit is weighted by 1/σ².</div>
               <div class="grid">
@@ -2376,7 +2425,7 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
                     <option value="custom">Custom equation…</option>
                   </select>
                 </div>
-                <div class="field" id="fitOrderWrap" style="display:none"><label>Poly Order</label><input type="number" id="fitOrder" value="2" min="2" max="10"/></div>
+                <div class="field" id="fitOrderWrap" style="display:none"><label>Poly Order</label><input type="number" id="fitOrder" value="2" min="2" max="10" oninput="updateGlobalFitParams()"/></div>
                 <div class="field" style="display:none;"><label>Fit Color</label><input type="color" id="fitColor" value="#dc2626"/></div>
               </div>
               <div id="fitCustomWrap" style="display:none;margin-top:8px;">
@@ -2389,7 +2438,22 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
                 <label class="toggle-item"><input type="checkbox" id="fitAll">Fit all datasets</label>
                 <label class="toggle-item"><input type="checkbox" id="fitShowEq" checked>Show equation</label>
               </div>
+              <div class="toggles" style="margin-top:6px;">
+                <label class="toggle-item" title="Where the true curve lies, given the scatter of the data"><input type="checkbox" id="fitBandConf">Confidence band</label>
+                <label class="toggle-item" title="Where a new single measurement would fall"><input type="checkbox" id="fitBandPred">Prediction band</label>
+                <label class="toggle-item" title="Residuals vs x under each fit, with the Durbin–Watson statistic"><input type="checkbox" id="fitShowResid">Residual plot</label>
+                <label class="toggle-item">Level <select id="fitBandLevel" style="margin-left:4px;padding:2px 4px;"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+              </div>
+              <div class="toggles" style="margin-top:6px;">
+                <label class="toggle-item" title="Fit every plotted dataset together, with the ticked parameters common to all"><input type="checkbox" id="fitGlobal" onchange="updateGlobalFitParams()">Global fit (shared parameters)</label>
+              </div>
+              <div id="fitGlobalWrap" style="display:none;margin-top:4px;">
+                <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Shared by all datasets (the rest are fitted per dataset):</div>
+                <div id="fitGlobalParams" class="toggles" style="flex-wrap:wrap;gap:4px 12px;"></div>
+              </div>
+              <button class="btn btn-outline btn-sm" style="margin-top:8px;width:100%;" onclick="compareFitModels()" title="Fit every model to the first dataset and rank them by AICc">⚖ Compare models (AICc, F-test)</button>
               <div id="fitResultBox"></div>
+              <div id="fitCompareBox"></div>
             </div>
           </div>
 
@@ -2487,6 +2551,7 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
                 <div class="field"><label>Journal Preset</label>
                   <select id="xyJournalPreset" onchange="applyJournalPreset('xy')"></select>
                 </div>
+                <div class="field" id="xyPaletteSlot" title="Trace colours for all files: colour-blind-safe (Okabe–Ito, Tol) or journal-style sets"></div>
                 <div class="field"><label>Font Family</label>
                   <select id="xyFontFamily" onchange="triggerInteractiveReplotStyleOnly('xy')">
                     <option value="auto" selected>Auto (Georgia/Arial Black)</option>
@@ -2794,6 +2859,70 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
             </div>
           </div>
 
+          <div class="section-card" id="xySecTools">
+            <div class="collapsible-header" onclick="toggleSection(this)">
+              <div class="section-title" style="margin:0">⑦ Calibration, Calculators &amp; Area</div>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="collapsible-body" style="max-height:0px">
+              <div style="height:10px"></div>
+              <div class="field"><label>Tool</label>
+                <select id="xyToolSel" onchange="switchXYTool()">
+                  <option value="unknown" selected>Unknown concentration from a calibration curve</option>
+                  <option value="stdadd">Standard addition</option>
+                  <option value="area">Area under the curve</option>
+                  <option value="tauc">Optical band gap (Tauc plot)</option>
+                  <option value="xrd">XRD: d-spacing, Scherrer size, Williamson–Hall</option>
+                  <option value="sv">Fluorescence quenching (Stern–Volmer)</option>
+                </select>
+              </div>
+              <div id="xyToolPane_unknown" style="margin-top:8px;">
+                <div class="info-box">The first dataset is the calibration (standards: X = concentration, Y = response), fitted with the model chosen under ③ (linear if none). Type the measured response of each unknown: replicates separated by commas, unknowns by <b>;</b></div>
+                <div class="field" style="margin-top:6px;"><label>Unknown responses</label><input type="text" id="xyUnkY" placeholder="0.52, 0.55, 0.53; 1.10, 1.12"/></div>
+                <div class="field" style="margin-top:6px;"><label>Dilution factor (optional)</label><input type="number" id="xyUnkDil" value="1" step="any"/></div>
+              </div>
+              <div id="xyToolPane_stdadd" style="display:none;margin-top:8px;">
+                <div class="info-box">The first dataset: X = concentration of analyte <b>added</b> to equal portions of the sample (0 for the unspiked one), Y = response. The line extended to zero response gives the concentration in the sample, free of matrix effects.</div>
+                <div class="field" style="margin-top:6px;"><label>Dilution factor (optional)</label><input type="number" id="xySaDil" value="1" step="any"/></div>
+              </div>
+              <div id="xyToolPane_area" style="display:none;margin-top:8px;">
+                <div class="info-box">The integral of every plotted dataset over a range (blank = all), with its centroid and extremum.</div>
+                <div class="grid" style="margin-top:6px;">
+                  <div class="field"><label>From x</label><input type="number" id="xyAucLo" step="any"/></div>
+                  <div class="field"><label>To x</label><input type="number" id="xyAucHi" step="any"/></div>
+                </div>
+                <div class="toggles" style="margin-top:6px;"><label class="toggle-item"><input type="checkbox" id="xyAucBase">Subtract a straight baseline between the two ends</label></div>
+              </div>
+              <div id="xyToolPane_tauc" style="display:none;margin-top:8px;">
+                <div class="info-box">The first dataset: an absorbance (or diffuse-reflectance) spectrum. Plots (α·hν)<sup>1/n</sup> against photon energy and extends the straight edge to zero to give the band gap E<sub>g</sub>.</div>
+                <div class="grid" style="margin-top:6px;">
+                  <div class="field"><label>X is</label><select id="xyTaucUnit"><option value="auto">Detect (nm if &gt; 50)</option><option value="nm">Wavelength (nm)</option><option value="ev">Energy (eV)</option></select></div>
+                  <div class="field"><label>Y is</label><select id="xyTaucY"><option value="abs">Absorbance</option><option value="rpct">Reflectance (%) → Kubelka–Munk</option><option value="rfrac">Reflectance (0–1) → Kubelka–Munk</option></select></div>
+                  <div class="field"><label>Transition</label><select id="xyTaucType"><option value="da">Direct allowed (n = 1/2)</option><option value="ia">Indirect allowed (n = 2)</option><option value="df">Direct forbidden (n = 3/2)</option><option value="if">Indirect forbidden (n = 3)</option></select></div>
+                  <div class="field"><label>Fit from (eV, blank = auto)</label><input type="number" id="xyTaucLo" step="any"/></div>
+                  <div class="field"><label>Fit to (eV)</label><input type="number" id="xyTaucHi" step="any"/></div>
+                </div>
+              </div>
+              <div id="xyToolPane_xrd" style="display:none;margin-top:8px;">
+                <div class="info-box">The first dataset: a diffraction pattern (X = 2θ in degrees). Every peak is fitted to give its d-spacing and Scherrer crystallite size; with three or more peaks a Williamson–Hall plot separates size from strain.</div>
+                <div class="grid" style="margin-top:6px;">
+                  <div class="field"><label>X-ray wavelength</label><select id="xyXrdLam"><option value="1.5406" selected>Cu Kα₁ 1.5406 Å</option><option value="1.5418">Cu Kα (avg) 1.5418 Å</option><option value="1.7890">Co Kα 1.7890 Å</option><option value="0.7093">Mo Kα 0.7093 Å</option><option value="1.9373">Fe Kα 1.9373 Å</option><option value="2.2910">Cr Kα 2.2910 Å</option><option value="custom">Other…</option></select></div>
+                  <div class="field"><label>Other λ (Å)</label><input type="number" id="xyXrdLamC" step="any"/></div>
+                  <div class="field"><label>Shape factor K</label><input type="number" id="xyXrdK" value="0.9" step="any"/></div>
+                  <div class="field"><label>Instrument FWHM (°)</label><input type="number" id="xyXrdInst" value="0" step="any" min="0" title="From a standard such as LaB₆ or Si; removed as √(FWHM² − inst²)"/></div>
+                  <div class="field"><label>Fit window ± (°)</label><input type="number" id="xyXrdWin" value="0.6" step="any" min="0.05"/></div>
+                  <div class="field"><label>Peaks 2θ (blank = auto)</label><input type="text" id="xyXrdPeaks" placeholder="25.3, 37.8, 48.0"/></div>
+                </div>
+              </div>
+              <div id="xyToolPane_sv" style="display:none;margin-top:8px;">
+                <div class="info-box">The first dataset: X = quencher concentration [Q] (include [Q] = 0), Y = fluorescence intensity F. Plots F₀/F against [Q]; the slope is the Stern–Volmer constant K<sub>SV</sub>.</div>
+                <div class="field" style="margin-top:6px;"><label>Unquenched lifetime τ₀ (ns, optional)</label><input type="number" id="xySvTau" step="any" placeholder="e.g. 4.1"/></div>
+              </div>
+              <div class="field" style="margin-top:8px;"><label>Confidence level</label><select id="xyToolLevel"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></div>
+              <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runXYTool()">🧮 Run</button>
+            </div>
+          </div>
+
         </div><div class="panel-actions">
           <button class="btn btn-primary" onclick="plotXY()" style="flex:1">▶ Plot</button>
           <details class="rx-menu">
@@ -2807,6 +2936,7 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
               <button class="btn btn-green btn-sm" onclick="downloadXYData()">↓ CSV</button>
               <button class="btn btn-secondary btn-sm" onclick="sendToRNBeamX('xy-plot-wrapper')" title="Send this plot to RNBeamX to combine it with an optical-setup figure">→ RNBeamX</button>
               <button class="btn btn-green btn-sm" onclick="downloadFitParams()">↓ Fit</button>
+              <button class="btn btn-green btn-sm" onclick="downloadAllZip('xy')" title="Every dataset, processed as plotted, one CSV each, in one .zip">🗜 All datasets (.zip)</button>
             </div>
           </details>
         </div>
@@ -2819,6 +2949,7 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
           <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="4" y="44" width="56" height="2" rx="1" fill="#64748b"/><circle cx="14" cy="36" r="3.5" fill="#2563eb"/><circle cx="26" cy="22" r="3.5" fill="#16a34a"/><circle cx="40" cy="30" r="3.5" fill="#dc2626"/><circle cx="52" cy="16" r="3.5" fill="#7c3aed"/><path d="M14 36 L52 16" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/></svg>
           <h3>Enter or upload XY data to begin</h3>
           <p>Paste X/Y values, upload CSV/TXT files, or enter column-format data from any instrument or simulation.<br>Optional Y-error and X-error columns are drawn as error bars and used to weight the fit.</p>
+          <div class="rx-empty-actions" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary btn-sm" onclick="rxLoadSample('xy')">🧪 Load sample data</button><button class="btn btn-outline btn-sm" onclick="rxStartTour('xy')">🧭 Take the tour</button></div>
         </div>
 
         <div id="xy-plot-wrapper" style="display:none;background:white;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);"></div>
@@ -2862,6 +2993,22 @@ body.resizing-v { cursor: ns-resize !important; user-select: none !important; }
             <div class="peak-dl-group">
               <button class="btn btn-outline btn-sm" onclick="downloadKineticsCSV()">↓ Results .csv</button>
               <button class="btn btn-outline btn-sm" onclick="Plotly.downloadImage('xyKinPlot',{format:'png',scale:3,filename:'RNSpectraX_Sensorgrams'})">↓ Sensorgrams .png</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="peak-table-wrap" id="xyToolSection" style="display:none">
+          <div class="collapsible-header open" onclick="toggleSection(this)">
+            <h3 style="margin:0" id="xyToolTitle">🧮 Tool result</h3>
+            <span class="chevron">▼</span>
+          </div>
+          <div class="collapsible-body" style="max-height:none; margin-top:12px;">
+            <div id="xyToolBox"></div>
+            <div id="xyToolPlot" style="display:none;margin-top:14px;background:white;border:1px solid var(--border);border-radius:var(--radius);"></div>
+            <div id="xyToolPlot2" style="display:none;margin-top:14px;background:white;border:1px solid var(--border);border-radius:var(--radius);"></div>
+            <div class="peak-dl-group">
+              <button class="btn btn-outline btn-sm" onclick="downloadXYToolCSV()">↓ Results .csv</button>
+              <button class="btn btn-outline btn-sm" onclick="Plotly.downloadImage('xyToolPlot',{format:'png',scale:3,filename:'RNSpectraX_tool'})">↓ Plot .png</button>
             </div>
           </div>
         </div>
@@ -4257,8 +4404,16 @@ function parseXYFile(text) {
 
 // Split delimited text into rows of cells, keeping empty cells so that
 // columns stay aligned (an empty "Mode/Unit-->" row must not shift columns).
+// "# …" lines that RNSpectraX writes at the top of its own CSV exports
+function stripProvenance(text) {
+  if (!/^\uFEFF?# (RNSpectraX|Label:)/.test(text)) return text;
+  const lines = text.split(/\r\n|\r|\n/); let i = 0;
+  while (i < lines.length && /^\uFEFF?#/.test(lines[i])) i++;
+  return lines.slice(i).join("\n");
+}
+
 function textToRows(text) {
-  const lines = text.split(/\r\n|\r|\n/);
+  const lines = stripProvenance(text).split(/\r\n|\r|\n/);
   const sample = lines.slice(0, 50).join("\n");
   // Tab first; then semicolon, which (unlike a comma) never appears inside a
   // number, so "175,204;-172,47" is read as decimal-comma data; then comma;
@@ -4383,6 +4538,185 @@ function parseXYTable(rows, sourceName) {
 
 </script>
 <script>
+/* js/io/binaryFormats.js */
+/* ═══════════════════════════════════════════════════════════
+   VENDOR BINARY FORMATS
+   • Renishaw WiRE .wdf — single spectra, series and maps
+   • Bruker OPUS (.0, .1, … ) — absorbance, sample or reference spectra
+   Both are little-endian block formats; only the documented, stable parts
+   are read (spectral data, X axis, map positions, laser line, title).
+═══════════════════════════════════════════════════════════ */
+
+const WDF_UNITS = { 0: "", 1: "Raman shift (cm⁻¹)", 2: "Wavenumber (cm⁻¹)", 3: "Wavelength (nm)", 4: "Energy (eV)", 5: "µm", 6: "Counts", 12: "Time (s)", 16: "Pixels", 19: "Degrees" };
+
+function isWdfBuffer(buf) {
+  return buf.byteLength >= 512 && String.fromCharCode(...new Uint8Array(buf, 0, 4)) === "WDF1";
+}
+
+function u64(dv, at) { return dv.getUint32(at, true) + dv.getUint32(at + 4, true) * 4294967296; }
+function asciiAt(bytes, at, len) {
+  let s = ""; for (let i = 0; i < len && at + i < bytes.length; i++) { const c = bytes[at + i]; if (!c) break; s += String.fromCharCode(c); }
+  return s;
+}
+function utf8At(bytes, at, len) {
+  const end = Math.min(bytes.length, at + len); let stop = at; while (stop < end && bytes[stop]) stop++;
+  try { return new TextDecoder("utf-8").decode(bytes.subarray(at, stop)); } catch (e) { return asciiAt(bytes, at, len); }
+}
+
+// Returns { spectra: [{ x, y, pos: {x, y} | null }], title, laserNm, xUnit, map: {w, h} | null }
+function parseWdf(buf) {
+  if (!isWdfBuffer(buf)) throw new Error("not a WiRE .wdf file");
+  const dv = new DataView(buf), bytes = new Uint8Array(buf), blocks = {};
+  for (let pos = 0; pos + 16 <= buf.byteLength;) {
+    const name = asciiAt(bytes, pos, 4), size = u64(dv, pos + 8);
+    if (name.length < 4 || !/^[\x20-\x7e]{4}$/.test(name) || size < 16) break;
+    if (!blocks[name]) blocks[name] = { pos, size };
+    pos += size;
+  }
+  if (!blocks.DATA || !blocks.XLST) throw new Error("the file has no spectral data (DATA / XLST blocks missing)");
+  const npts = dv.getUint32(0x3C, true), capacity = u64(dv, 0x40), count = u64(dv, 0x48);
+  const xlen = dv.getUint32(0x58, true), nOrigin = dv.getUint32(0x5C, true);
+  const laserWn = dv.getFloat32(0x98 + 4, true);
+  const title = utf8At(bytes, 0xF0, 0x200 - 0xF0).trim();
+  // X axis
+  const xb = blocks.XLST.pos + 0x10, xUnitCode = dv.getUint32(xb + 4, true);
+  const nx = xlen || npts;
+  let x = Array.from({ length: nx }, (_, i) => dv.getFloat32(xb + 8 + 4 * i, true));
+  const laserNm = laserWn > 0 ? 1e7 / laserWn : NaN;
+  let xUnit = WDF_UNITS[xUnitCode] || "";
+  // a wavelength axis is converted to Raman shift when the laser line is known
+  if (xUnitCode === 3 && Number.isFinite(laserNm)) { x = x.map(l => laserWn - 1e7 / l); xUnit = WDF_UNITS[1] + " (from nm)"; }
+  // spectra
+  const db = blocks.DATA.pos + 0x10, avail = Math.floor((blocks.DATA.size - 0x10) / (4 * npts));
+  const n = Math.max(0, Math.min(count || avail, avail));
+  // map / series positions from the origin list (X, Y as doubles)
+  let px = null, py = null;
+  if (blocks.ORGN && nOrigin) {
+    let cur = blocks.ORGN.pos + 0x14;
+    const inc = 0x18 + 8 * capacity;
+    for (let k = 0; k < nOrigin; k++) {
+      if (cur + 0x18 + 8 * n > buf.byteLength) break;
+      const type = dv.getUint32(cur, true) & 0x7fffffff;
+      if (type === 3 || type === 4) {
+        const arr = Array.from({ length: n }, (_, i) => dv.getFloat64(cur + 0x18 + 8 * i, true));
+        if (type === 3) px = arr; else py = arr;
+      }
+      cur += inc;
+    }
+  }
+  let map = null;
+  if (blocks.WMAP && blocks.WMAP.size >= 0x38) {
+    const w = dv.getUint32(blocks.WMAP.pos + 0x30, true), h = dv.getUint32(blocks.WMAP.pos + 0x34, true);
+    if (w > 0 && h > 0) map = { w, h };
+  }
+  const spectra = [];
+  for (let s = 0; s < n; s++) {
+    const y = new Array(npts);
+    for (let i = 0; i < npts; i++) y[i] = dv.getFloat32(db + 4 * (s * npts + i), true);
+    spectra.push({ x: x.slice(0, npts), y, pos: px && py ? { x: px[s], y: py[s] } : null });
+  }
+  return { spectra, title, laserNm, xUnit, map, isMap: !!(px && py && n > 1 && (map || new Set(px).size > 1 && new Set(py).size > 1)) };
+}
+
+/* ---------- Bruker OPUS ---------- */
+function opusBlocks(buf) {
+  const dv = new DataView(buf), out = [];
+  if (buf.byteLength < 504) return out;
+  for (let c = 24; c + 12 <= 504; c += 12) {
+    const dtype = dv.getUint8(c), ctype = dv.getUint8(c + 1), ttype = dv.getUint8(c + 2);
+    const chunk = dv.getUint32(c + 4, true), offset = dv.getUint32(c + 8, true);
+    if (offset <= 0) break;
+    if (offset + 4 * chunk > buf.byteLength) continue;
+    out.push({ dtype, ctype, ttype, chunk, offset });
+    if (offset + 4 * chunk >= buf.byteLength) break;
+  }
+  return out;
+}
+
+function opusParams(buf, b) {
+  const dv = new DataView(buf), bytes = new Uint8Array(buf), p = {};
+  let cur = b.offset; const end = b.offset + 4 * b.chunk;
+  while (cur + 8 <= end) {
+    const name = asciiAt(bytes, cur, 3);
+    if (name === "END" || !/^[A-Z0-9]{2,3}$/.test(name)) break;
+    const type = dv.getUint16(cur + 4, true), size = 2 * dv.getUint16(cur + 6, true), at = cur + 8;
+    if (at + size > end) break;
+    if (type === 0 && size >= 4) p[name] = dv.getInt32(at, true);
+    else if (type === 1 && size >= 8) p[name] = dv.getFloat64(at, true);
+    else if (type >= 2 && type <= 4) p[name] = asciiAt(bytes, at, size);
+    cur = at + size;
+  }
+  return p;
+}
+
+function looksLikeOpus(name, buf) {
+  if (buf.byteLength < 600) return false;
+  const b = new Uint8Array(buf, 0, 4);
+  const magic = b[0] === 0x0a && b[1] === 0x0a && b[2] === 0xfe && b[3] === 0xfe;
+  return magic || (/\.(\d+|opus)$/i.test(name) && opusBlocks(buf).length > 1);
+}
+
+// Returns { x, y, kind, xUnit, title, params }
+function parseOpus(buf) {
+  const blocks = opusBlocks(buf);
+  if (!blocks.length) throw new Error("not an OPUS file (no block directory)");
+  const dv = new DataView(buf);
+  // a data series (types 7 sample, 11 reference, 15 absorbance/transmittance)
+  // is paired with its parameter block of type + 16 on the same channel
+  const pick = [15, 7, 11];
+  const KIND = { 15: "AB", 7: "sample single channel", 11: "reference single channel" };
+  let best = null;
+  for (const t of pick) {
+    const ser = blocks.filter(b => b.dtype === t);
+    for (let i = ser.length - 1; i >= 0 && !best; i--) {
+      const s = ser[i], pb = blocks.find(b => b.dtype === t + 16 && b.ctype === s.ctype);
+      if (!pb) continue;
+      const P = opusParams(buf, pb);
+      if (Number.isFinite(P.NPT) && Number.isFinite(P.FXV) && Number.isFinite(P.LXV) && P.NPT > 1) best = { s, P, t };
+    }
+    if (best) break;
+  }
+  if (!best) throw new Error("no spectrum with its X-axis parameters was found in this OPUS file");
+  const { s, P, t } = best;
+  const npt = Math.min(P.NPT, s.chunk), csf = Number.isFinite(P.CSF) && P.CSF !== 0 ? P.CSF : 1;
+  const x = Array.from({ length: npt }, (_, i) => P.FXV + (P.LXV - P.FXV) * i / (npt - 1));
+  const y = Array.from({ length: npt }, (_, i) => dv.getFloat32(s.offset + 4 * i, true) * csf);
+  const sample = blocks.find(b => b.dtype === 160);
+  const SP = sample ? opusParams(buf, sample) : {};
+  const UNITS = { WN: "Wavenumber (cm⁻¹)", MI: "Wavelength (µm)", LGW: "log(wavenumber)", MIN: "Time (min)", PNT: "Points" };
+  const YU = { AB: "Absorbance", TR: "Transmittance", KM: "Kubelka–Munk", RAM: "Raman intensity", SC: "Single channel", REF: "Reflectance", LA: "log(1/R)" };
+  return { x, y, kind: KIND[t], xUnit: UNITS[P.DXU] || P.DXU || "", yUnit: YU[P.DPF] || YU[P.DYU] || "", title: SP.SNM || "", params: P };
+}
+
+function ascendingXY(x, y) {
+  const o = x.map((_, i) => i).filter(i => Number.isFinite(x[i]) && Number.isFinite(y[i])).sort((a, b) => x[a] - x[b]);
+  return { x: o.map(i => x[i]), y: o.map(i => y[i]) };
+}
+
+// One entry point for both modes: returns { kind, list: [{ x, y, name }], meta } or null.
+function parseVendorBinary(buf, filename) {
+  const r = parseVendorBinaryRaw(buf, filename);
+  if (r) r.list = r.list.map(sp => Object.assign({}, sp, ascendingXY(sp.x, sp.y)));
+  return r;
+}
+function parseVendorBinaryRaw(buf, filename) {
+  const base = filename.replace(/\.[^.]+$/, "");
+  if (isWdfBuffer(buf)) {
+    const w = parseWdf(buf);
+    return { kind: "wdf", w, list: w.spectra.map((sp, i) => ({ x: sp.x, y: sp.y, name: w.spectra.length > 1 ? `${base} #${i + 1}` : base, pos: sp.pos })),
+      meta: { format: "WiRE .wdf", xUnit: w.xUnit, laserNm: w.laserNm, title: w.title } };
+  }
+  if (looksLikeOpus(filename, buf)) {
+    const o = parseOpus(buf);
+    return { kind: "opus", list: [{ x: o.x, y: o.y, name: base }], meta: { format: "OPUS " + o.kind, xUnit: o.xUnit, yUnit: o.yUnit, title: o.title } };
+  }
+  return null;
+}
+
+const VENDOR_BINARY_RE = /\.(wdf|opus|\d{1,3})$/i;
+
+</script>
+<script>
 /* js/io/fileLoader.js */
 /* ═══════════════════════════════════════════════════════════
    RAMAN/SPECTRAL FILE LOADING (with metadata + group cards)
@@ -4397,9 +4731,11 @@ function addFiles(e) {
   let loaded = 0;
   newFiles.forEach(file => {
     const myIdx = oceanGlobalIdx++; const reader = new FileReader();
-    const binary = /\.spc$/i.test(file.name);
+    const spc = /\.spc$/i.test(file.name), vendor = !spc && typeof VENDOR_BINARY_RE !== 'undefined' && VENDOR_BINARY_RE.test(file.name);
+    const binary = spc || vendor;
     reader.onload = evt => {
-      if (binary) ingestParsedSpectrum(parseSpcBinary(evt.target.result, file.name), file.name, myIdx);
+      if (spc) ingestParsedSpectrum(parseSpcBinary(evt.target.result, file.name), file.name, myIdx);
+      else if (vendor) ingestVendorBinary(evt.target.result, file.name, myIdx);
       else ingestSpectrum(evt.target.result, file.name, myIdx);
       loaded++;
       if (loaded === newFiles.length) {
@@ -4412,6 +4748,29 @@ function addFiles(e) {
   });
 }
 
+
+// Renishaw .wdf / Bruker OPUS: one entry per spectrum (a series gives several).
+// Large maps belong in Analysis → Raman / SERS map.
+function ingestVendorBinary(buf, filename, index) {
+  let r;
+  try { r = parseVendorBinary(buf, filename); }
+  catch (err) { ingestParsedSpectrum({ x: [], y: [], meta: { format: "binary", filename, points: 0, note: err.message || String(err) } }, filename, index); return; }
+  if (!r) { ingestParsedSpectrum({ x: [], y: [], meta: { format: "binary", filename, points: 0, note: "not a recognised WiRE (.wdf) or OPUS file" } }, filename, index); return; }
+  const MAX = 200;
+  if (r.list.length > MAX) {
+    rxNotify(`“${filename}” holds ${r.list.length} spectra${r.kind === 'wdf' && r.w.isMap ? ' (a map)' : ''}: open it under 🔬 Analysis → Raman / SERS map. The first spectrum is loaded here.`);
+    r.list = r.list.slice(0, 1);
+  }
+  const pairs = [];
+  if (r.meta.title) pairs.push(["Title", r.meta.title]);
+  if (Number.isFinite(r.meta.laserNm)) pairs.push(["Laser", r.meta.laserNm.toFixed(2) + " nm"]);
+  if (r.meta.xUnit) pairs.push(["X", r.meta.xUnit]);
+  r.list.forEach((sp, k) => {
+    const idx = k === 0 ? index : oceanGlobalIdx++;
+    const name = r.list.length > 1 ? `${filename} #${k + 1}` : filename;
+    ingestParsedSpectrum({ x: sp.x, y: sp.y, meta: { format: r.meta.format, filename, points: sp.x.length, xrange: sp.x.length ? [sp.x[0], sp.x[sp.x.length - 1]] : null, pairs } }, name, idx);
+  });
+}
 
 function ingestSpectrum(text, filename, index) {
   ingestParsedSpectrum(parseSpectralData(text, filename), filename, index);
@@ -4557,6 +4916,14 @@ async function tablesFromFile(file) {
       .filter(o => o.t.series.length);
     if (tables.length > 1) tables.forEach(o => o.t.series.forEach(s => { s.name = `${o.sheet} › ${s.name}`; }));
     return tables.map(o => o.t);
+  }
+  if (typeof VENDOR_BINARY_RE !== 'undefined' && VENDOR_BINARY_RE.test(file.name)) {
+    const buf = await readFileAs(file, "buffer");
+    const r = parseVendorBinary(buf, file.name);
+    if (r) {
+      rxTrack('xy-upload-' + r.kind);
+      return [{ series: r.list.slice(0, 200).map(sp => ({ x: sp.x, y: sp.y, ey: null, ex: null, name: sp.name })), xLabel: r.meta.xUnit || "", yLabel: r.meta.yUnit || "" }];
+    }
   }
   return [parseXYTable(textToRows(await readFileAs(file, "text")), base)];
 }
@@ -4932,6 +5299,136 @@ function downloadFitParams() {
   downloadBlob(txt, "RNSpectraX_FitParameters.txt", "text/plain");
   setTimeout(() => downloadBlob(csv, "RNSpectraX_FitParameters.csv", "text/csv"), 150);
 }
+
+</script>
+<script>
+/* js/io/zipExport.js */
+/* ═══════════════════════════════════════════════════════════
+   BATCH EXPORT AND CSV PROVENANCE
+   • Every CSV the app writes can start with "#" comment lines naming the
+     software, date, files, the Methods text and every setting changed from
+     its default, so a file documents how it was made (Export menu toggle).
+   • "All files as .zip": every loaded spectrum (Raman: all processing stages;
+     XY: the processed dataset) as its own CSV, plus a settings file.
+   The ZIP writer is a minimal "stored" (uncompressed) ZIP with UTF-8 names.
+═══════════════════════════════════════════════════════════ */
+
+const CSV_PROV_KEY = "rnspx_csv_header";
+function csvProvenanceOn() { try { return localStorage.getItem(CSV_PROV_KEY) !== "0"; } catch (e) { return true; } }
+function setCsvProvenance(on) {
+  try { localStorage.setItem(CSV_PROV_KEY, on ? "1" : "0"); } catch (e) {}
+  document.querySelectorAll(".csvProvToggle").forEach(cb => { cb.checked = !!on; });
+}
+
+function provenanceLines() {
+  const mode = (typeof currentMode !== "undefined" && currentMode === "xy") ? "xy" : "ocean";
+  const clean = s => String(s == null ? "" : s).replace(/[\r\n]+/g, " ").replace(/,/g, ";").trim();
+  const lines = [`# RNSpectraX v3.4 export · ${new Date().toISOString().replace("T", " ").slice(0, 19)} UTC · ${mode === "xy" ? "XY" : "Raman / spectral"} mode`];
+  const names = mode === "xy" ? Object.values(typeof xyFileNames !== "undefined" ? xyFileNames : {}) : Object.values(typeof oceanFileNames !== "undefined" ? oceanFileNames : {});
+  const uniq = [...new Set(names)];
+  if (uniq.length) lines.push("# Files: " + clean(uniq.slice(0, 40).join(" | ") + (uniq.length > 40 ? ` | … (${uniq.length} in all)` : "")));
+  try {
+    const m = mode === "xy" ? buildXYMethods() : buildRamanMethods();
+    if (m && m.text) lines.push("# Methods: " + clean(m.text));
+  } catch (e) {}
+  if (typeof rxSettingsDiff === "function") {
+    const d = rxSettingsDiff(mode), keys = Object.keys(d);
+    lines.push("# Settings changed from defaults: " + (keys.length ? clean(keys.map(k => `${k}=${d[k]}`).join("; ")) : "none"));
+  }
+  lines.push("# Cite: Naik R. & Srivastava S. K. (2026). RNSpectraX v3.4. Zenodo. https://doi.org/10.5281/zenodo.23593680");
+  return lines.join("\n") + "\n";
+}
+
+function withProvenance(csv) {
+  const s = String(csv);
+  return csvProvenanceOn() && !s.startsWith("# RNSpectraX") ? provenanceLines() + s : s;
+}
+
+// every .csv download goes through here
+(function () {
+  const plain = downloadBlob;
+  downloadBlob = function (content, filename, type) {
+    if (/\.csv$/i.test(filename) && typeof content === "string") content = withProvenance(content);
+    return plain(content, filename, type);
+  };
+})();
+
+/* ---------- minimal ZIP (stored) ---------- */
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+function makeZip(files) {   // files: [{ name, data: string | Uint8Array }]
+  const enc = new TextEncoder(), parts = [], central = [];
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  let offset = 0;
+  files.forEach(f => {
+    const name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  });
+  const cdSize = central.reduce((a, p) => a + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
+}
+
+function safeName(s, used) {
+  let b = String(s || "data").replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 80) || "data", n = b, k = 2;
+  while (used.has(n.toLowerCase())) n = `${b}_${k++}`;
+  used.add(n.toLowerCase()); return n;
+}
+
+function downloadAllZip(mode) {
+  mode = mode || ((typeof currentMode !== "undefined" && currentMode === "xy") ? "xy" : "ocean");
+  const files = [], used = new Set();
+  if (mode === "ocean") {
+    const act = spectra.filter(s => s != null);
+    if (!act.length) { alert("Load spectra first."); return; }
+    act.forEach((spec, idx) => {
+      const gIdx = spec.gIdx ?? idx;
+      const label = document.getElementById("label" + gIdx)?.value || oceanFileNames[gIdx] || `Spectrum_${idx + 1}`;
+      const group = document.getElementById("group" + gIdx)?.value || "";
+      const p = processSpec(spec), hasDeriv = p.normalized !== p.yy;
+      let csv = `# Label: ${String(label).replace(/,/g, ";")} · Group: ${String(group).replace(/,/g, ";")} · Source file: ${String(oceanFileNames[gIdx] || "").replace(/,/g, ";")}\n`;
+      csv += "X,Raw,Despiked,Baseline,BaselineCorrected,Smoothed," + (hasDeriv ? "Normalized,Derivative_Final" : "Normalized_Final") + "\n";
+      for (let i = 0; i < p.xx.length; i++) {
+        const row = [p.xx[i], p.raw[i] ?? "", p.despiked ? p.despiked[i] ?? "" : "", p.baseline ? p.baseline[i] ?? "" : "", p.corrected ? p.corrected[i] ?? "" : "", p.smoothed ? p.smoothed[i] ?? "" : "", (hasDeriv ? p.normalized[i] : p.yy[i]) ?? ""];
+        if (hasDeriv) row.push(p.yy[i] ?? "");
+        csv += row.join(",") + "\n";
+      }
+      files.push({ name: (group ? safeName(group, new Set()) + "/" : "") + safeName(label, used) + ".csv", data: withProvenance(csv) });
+    });
+  } else {
+    const raw = gatherXYDatasets().filter(ds => ds.x.length && ds.y.length);
+    if (!raw.length) { alert("Load or paste XY data first."); return; }
+    processXYDatasets(raw).forEach(ds => {
+      let csv = "X,Y" + (ds.ey ? ",Yerr" : "") + (ds.ex ? ",Xerr" : "") + "\n";
+      ds.x.forEach((xv, i) => { csv += [xv, ds.y[i]].concat(ds.ey ? [ds.ey[i]] : []).concat(ds.ex ? [ds.ex[i]] : []).join(",") + "\n"; });
+      files.push({ name: (ds.group ? safeName(ds.group, new Set()) + "/" : "") + safeName(ds.name, used) + ".csv", data: withProvenance(csv) });
+    });
+  }
+  const readme = provenanceLines().replace(/^# /gm, "") + `\n${files.length} file${files.length === 1 ? "" : "s"}${mode === "ocean" ? ", one per spectrum, with every processing stage (Raw → Normalized/Derivative)" : ", one per dataset, processed as plotted"}. Folders are the groups.\n`;
+  files.unshift({ name: "README_settings.txt", data: readme });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(makeZip(files));
+  a.download = `RNSpectraX_${mode === "xy" ? "XY" : "Raman"}_all_${new Date().toISOString().slice(0, 10)}.zip`; a.click();
+  rxNotify && rxNotify(`${files.length - 1} file${files.length === 2 ? "" : "s"} exported as one .zip`);
+  rxTrack && rxTrack("export-zip-" + mode);
+}
+
+document.addEventListener("DOMContentLoaded", () => { setCsvProvenance(csvProvenanceOn()); });
 
 </script>
 <script>
@@ -6296,8 +6793,17 @@ function errorBarStride(n) {
 
 // The XY processing pipeline for each dataset (smoothing, then normalisation),
 // shared by the plot and the resonance analysis so both see the same data.
-function processXYDatasets(raw) {
-  return raw.map(ds => ({ ...ds, y: xyNormalize(xySmooth(ds.y), ds.x) }));
+// Order: unit transforms → smoothing → derivative → normalisation.
+// Error columns are dropped when a transform or derivative changes Y (or X).
+function processXYDatasets(raw, noSmooth) {
+  return raw.map(ds => {
+    if (!(typeof xyPipelineActive === 'function' && xyPipelineActive()))
+      return { ...ds, y: xyNormalize(noSmooth ? [...ds.y] : xySmooth(ds.y), ds.x) };
+    const t = xyTransformXY(ds.x, ds.y);
+    const deriv = (parseInt(document.getElementById("xyDeriv")?.value) || 0) > 0;
+    const y = xyNormalize(xyDerivative(t.x, noSmooth ? [...t.y] : xySmooth(t.y)), t.x);
+    return { ...ds, x: t.x, y, ey: (t.changedY || deriv) ? null : ds.ey, ex: t.changedX ? null : ds.ex };
+  });
 }
 
 // Normalisation chosen in the XY panel, then the optional "Scale to" factor
@@ -6338,7 +6844,7 @@ function plotXY() {
   // averaged from the processed columns (the same order as Raman mode).
   const processed = processXYDatasets(raw);
   // the same pipeline without smoothing, for the optional "original" overlay
-  const unsmoothed = showOriginal ? raw.map(ds => ({ ...ds, y: xyNormalize([...ds.y], ds.x) })) : null;
+  const unsmoothed = showOriginal ? processXYDatasets(raw, true) : null;
   const tab = document.querySelector('.xy-tab.active')?.id;
   const groupMode = tab === 'tabFile' && document.getElementById("xyGroupMode")?.value === 'groups';
   const errKind = document.getElementById("xyGroupErr")?.value || 'sd';
@@ -6355,6 +6861,14 @@ function plotXY() {
   if ((document.getElementById("xyColorScheme")?.value || "auto") === "auto") {
     datasets.forEach((ds, di) => { ds.color = GROUP_COLORS[di % GROUP_COLORS.length]; ds.dash = TRACE_DASHES[Math.floor(di / GROUP_COLORS.length) % TRACE_DASHES.length]; });
   }
+
+  // data as fitted (processed, before display offsets) for model comparison,
+  // global fits and calibration tools
+  window.lastXYFitSets = datasets.map(ds => ({ x: ds.x, y: ds.y, ey: ds.ey, name: ds.name }));
+  const globalOn = fitModelSel !== 'none' && document.getElementById("fitGlobal")?.checked;
+  window.lastGlobalFit = globalOn ? globalFit(window.lastXYFitSets, fitModelSel, fitOrder, globalSharedNames()) : null;
+  const bandConf = document.getElementById("fitBandConf")?.checked, bandPred = document.getElementById("fitBandPred")?.checked;
+  const bandLevel = fitBandLevel();
 
   datasets.forEach((ds, di) => {
     const yy = ds.y;
@@ -6407,8 +6921,9 @@ function plotXY() {
 
     // fitting — done on the processed data before any display offset/divisor,
     // so reported parameters are in the units of the data itself
-    if (fitModelSel !== 'none' && (fitAll || di === 0)) {
-      const fit = fitModel(ds.x, yy, fitModelSel, fitOrder, ds.ey);
+    const G = window.lastGlobalFit && !window.lastGlobalFit.error ? window.lastGlobalFit : null;
+    if (fitModelSel !== 'none' && (fitAll || di === 0 || G)) {
+      const fit = G ? G.per[di] : fitModel(ds.x, yy, fitModelSel, fitOrder, ds.ey);
       if (fit) {
         if (fit.weighted && normSel !== 'none') fit.redChi2 = null; // σ no longer in the units of the normalised Y
         const xs = ds.x.slice().sort((a, b) => a - b);
@@ -6417,7 +6932,28 @@ function plotXY() {
         let fineY = fineX.map(fit.predict).map(v => Number.isFinite(v) ? v + shiftY : null);
         if (yDiv !== 1) fineY = fineY.map(v => v === null ? null : v / yDiv);
 
-        const traceColor = fitAll ? ds.color : "#475569";
+        const traceColor = (fitAll || G) ? ds.color : "#475569";
+        // confidence band (where the true curve lies) and prediction band
+        // (where a new measurement would fall), at the chosen level
+        if ((bandConf || bandPred) && !G) {
+          const hw = fitBandHalfWidths(fit, fineX, bandLevel);
+          if (hw) {
+            const pct = Math.round(bandLevel * 100) + ' %';
+            const sc = v => yDiv !== 1 ? v / yDiv : v;
+            const mid = fineX.map(fit.predict).map(v => sc(v + shiftY));
+            const fx = fineX.map(v => v + shiftX);
+            const okIdx = mid.map((v, i) => Number.isFinite(v) && Number.isFinite(hw.conf[i])).reduce((a, ok, i) => ok ? a.concat(i) : a, []);
+            const pick = arr => okIdx.map(i => arr[i]);
+            if (bandConf) {
+              const band = buildErrorBandTrace(pick(fx), pick(mid), pick(hw.conf.map(sc)), traceColor, 0.18, `${pct} confidence band`);
+              if (band) { band.name = `${pct} confidence band`; band.showlegend = true; band.hoverinfo = 'skip'; if (ds.y2) band.yaxis = 'y3'; traces.push(band); }
+            }
+            if (bandPred) ['+', '−'].forEach((sg, k) => traces.push(Object.assign({
+              x: pick(fx), y: okIdx.map(i => mid[i] + (k ? -1 : 1) * sc(hw.pred[i])), mode: 'lines',
+              line: { width: 1, color: traceColor, dash: 'dot' }, name: `${pct} prediction band`, showlegend: k === 0,
+              legendgroup: 'pred-' + di, hoverinfo: 'skip' }, ds.y2 ? { yaxis: 'y3' } : {})));
+          }
+        }
         const fitDefaultName = `Fit: ${ds.name} (R²=${fit.r2.toFixed(4)})`;
         const fitDisplayName = getDisplayName('xy', 'fit', di, fitDefaultName);
         traces.push(Object.assign({ x: fineX.map(v => v + shiftX), y: fineY, mode: "lines", line: { width: lw, color: traceColor, dash: "dash" }, name: fitDisplayName, meta: { editable: true, kind: 'fit', idx: di } }, ds.y2 ? { yaxis: 'y3' } : {}));
@@ -6838,6 +7374,7 @@ function updateFitParams() {
   const cw = document.getElementById('fitCustomWrap');
   if (cw) cw.style.display = (m === 'custom') ? 'block' : 'none';
   if (m === 'custom') customEqPreview();
+  if (typeof updateGlobalFitParams === 'function') updateGlobalFitParams();
 }
 
 
@@ -6932,6 +7469,7 @@ function customEqPreview() {
   const c = compileCustomEquation(customFitSpec().equation);
   box.style.color = c.error ? 'var(--danger,#dc2626)' : '';
   box.textContent = c.error ? c.error : `Parameters found: ${c.params.join(', ')}`;
+  if (typeof updateGlobalFitParams === 'function' && document.getElementById('fitGlobal')?.checked) updateGlobalFitParams();
 }
 
 
@@ -7235,7 +7773,9 @@ function fitModel(xIn, yIn, model, order, sigmaIn) {
     model, label, names, values: p, errors, coeffs, errMap,
     derived: C ? derivedOf(p, C) : [],
     predict, eqText: eqOf(p),
-    r2, adjR2, ssRes, chi2, redChi2: weighted ? redChi2 : null, weighted, n, k, converged
+    r2, adjR2, ssRes, chi2, redChi2: weighted ? redChi2 : null, weighted, n, k, converged,
+    // kept for confidence / prediction bands, residuals, global fits and model comparison
+    f, cov: C, x, y, w, dof, chi2red: redChi2
   };
 }
 
@@ -7263,10 +7803,10 @@ function fmtWithErr(v, se) {
 
 function renderFitResultsBox(showEq) {
   const box = document.getElementById("fitResultBox");
-  if (!lastFitResults.length) { box.innerHTML = ""; return; }
+  if (!lastFitResults.length && !window.lastGlobalFit) { box.innerHTML = ""; return; }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let html = "";
-  lastFitResults.forEach(fit => {
+  lastFitResults.forEach((fit, i) => {
     if (fit.failed) {
       const cErr = fit.model === 'custom' ? compileCustomEquation(customFitSpec().equation).error : null;
       const why = fit.model === 'custom'
@@ -7277,16 +7817,645 @@ function renderFitResultsBox(showEq) {
     }
     let rows = "";
     rows += `<tr><td>Model</td><td>${esc(fit.label)}${fit.converged ? "" : ' <span style="color:var(--danger,#dc2626)">(not fully converged)</span>'}</td></tr>`;
-    fit.names.forEach((nm, j) => { rows += `<tr><td>${esc(nm)}</td><td>${fmtWithErr(fit.values[j], fit.errors[j])}</td></tr>`; });
+    fit.names.forEach((nm, j) => { rows += `<tr><td>${esc(nm)}${fit.sharedMask && fit.sharedMask[j] ? ' <span style="color:var(--hint)">(shared)</span>' : ''}</td><td>${fmtWithErr(fit.values[j], fit.errors[j])}</td></tr>`; });
     fit.derived.forEach(d => { rows += `<tr><td>${esc(d.name)}</td><td>${fmtWithErr(d.value, d.se)}</td></tr>`; });
     rows += `<tr><td>R²</td><td><b>${fit.r2.toFixed(6)}</b></td></tr>`;
-    rows += `<tr><td>Adjusted R²</td><td>${fit.adjR2.toFixed(6)}</td></tr>`;
+    if (Number.isFinite(fit.adjR2)) rows += `<tr><td>Adjusted R²</td><td>${fit.adjR2.toFixed(6)}</td></tr>`;
     rows += `<tr><td>Residual sum of squares</td><td>${fit.ssRes.toExponential(5)}</td></tr>`;
     if (fit.redChi2 !== null && fit.redChi2 !== undefined) rows += `<tr><td>Reduced χ²</td><td>${fmtNum(fit.redChi2)}</td></tr>`;
     rows += `<tr><td>Points / parameters</td><td>${fit.n} / ${fit.k}${fit.weighted ? " · weighted by 1/σ²" : ""}</td></tr>`;
-    html += `<div class="fit-result"><b>Fit — ${esc(fit.datasetName)}</b>${showEq ? `<div style="font-size:13px;color:#475569;margin-top:4px;">${esc(fit.eqText)}</div>` : ""}<table>${rows}</table><div style="font-size:11px;color:var(--hint,#64748b);margin-top:4px;">± values are 1σ standard errors.</div></div>`;
+    const resid = document.getElementById("fitShowResid")?.checked ? `<div id="fitResid${i}" style="margin-top:6px;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:white"></div>` : "";
+    html += `<div class="fit-result"><b>Fit — ${esc(fit.datasetName)}</b>${showEq ? `<div style="font-size:13px;color:#475569;margin-top:4px;">${esc(fit.eqText)}</div>` : ""}<table>${rows}</table><div style="font-size:11px;color:var(--hint,#64748b);margin-top:4px;">± values are 1σ standard errors.</div>${resid}</div>`;
   });
+  if (window.lastGlobalFit) html = renderGlobalSummary(window.lastGlobalFit) + html;
   box.innerHTML = html;
+  if (typeof renderFitResiduals === 'function') renderFitResiduals();
+}
+
+</script>
+<script>
+/* js/analysis/fitExtras.js */
+/* ═══════════════════════════════════════════════════════════
+   FIT EXTRAS (XY mode)
+   • confidence and prediction bands of a fitted curve
+   • residual plots with the Durbin–Watson statistic
+   • model comparison: AICc, BIC, Akaike weights, nested F-tests
+   • global fitting: one model across several datasets with shared parameters
+   • calibration: unknowns from a calibration curve (inverse prediction) and
+     standard addition, both with confidence intervals
+═══════════════════════════════════════════════════════════ */
+
+// Two-sided Student t quantile: the t with P(|T| > t) = 1 − level.
+function tQuantile(level, df) {
+  if (!(df > 0)) return NaN;
+  const alpha = 1 - level;
+  let lo = 0, hi = 1;
+  while (tTwoSidedP(hi, df) > alpha && hi < 1e6) hi *= 2;
+  for (let i = 0; i < 100; i++) { const mid = (lo + hi) / 2; if (tTwoSidedP(mid, df) > alpha) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+
+// Half-widths of the confidence band (of the mean curve) and of the
+// prediction band (of a new measurement) at each x, by the delta method:
+// var ŷ(x) = gᵀ C g with g = ∂f/∂p.
+function fitBandHalfWidths(fit, xs, level) {
+  if (!fit || !fit.cov || !fit.f || !(fit.dof > 0)) return null;
+  const t = tQuantile(level, fit.dof), C = fit.cov, p = fit.values;
+  // variance of a new point: the residual variance (unweighted), or the mean
+  // σ² scaled by the reduced χ² (weighted fits)
+  const s2new = fit.weighted ? fit.chi2red * fit.w.reduce((a, wi) => a + 1 / wi, 0) / fit.w.length : fit.ssRes / fit.dof;
+  const J = fitJacobian(fit.f, xs, p);
+  const conf = [], pred = [];
+  J.forEach(g => {
+    let v = 0;
+    for (let i = 0; i < g.length; i++) for (let j = 0; j < g.length; j++) v += g[i] * C[i][j] * g[j];
+    v = Math.max(0, v);
+    conf.push(Number.isFinite(v) ? t * Math.sqrt(v) : NaN);
+    pred.push(Number.isFinite(v) ? t * Math.sqrt(v + s2new) : NaN);
+  });
+  return { conf, pred, t };
+}
+
+function fitBandLevel() { return parseFloat(document.getElementById("fitBandLevel")?.value) || 0.95; }
+
+// Durbin–Watson statistic of residuals ordered by x: ≈ 2 for independent
+// residuals, < 1.5 suggests a systematic misfit (runs of same-sign residuals).
+function durbinWatson(r) {
+  let num = 0, den = 0;
+  for (let i = 0; i < r.length; i++) { den += r[i] * r[i]; if (i) num += (r[i] - r[i - 1]) ** 2; }
+  return den ? num / den : NaN;
+}
+
+function renderFitResiduals() {
+  const on = document.getElementById("fitShowResid")?.checked;
+  lastFitResults.forEach((fit, i) => {
+    const el = document.getElementById("fitResid" + i);
+    if (!el || fit.failed || !on || !fit.x) return;
+    const r = fit.x.map((xi, j) => fit.y[j] - fit.predict(xi));
+    const std = fit.weighted ? r.map((v, j) => v * Math.sqrt(fit.w[j])) : null;
+    const dw = durbinWatson(r);
+    const lo = Math.min(...fit.x), hi = Math.max(...fit.x);
+    Plotly.newPlot(el, [
+      { x: fit.x, y: std || r, mode: "markers", marker: { size: 5, color: "#1f77b4" }, name: std ? "Weighted residual" : "Residual", hovertemplate: "x=%{x}<br>%{y}<extra></extra>" },
+      { x: [lo, hi], y: [0, 0], mode: "lines", line: { color: "#94a3b8", dash: "dash", width: 1 }, hoverinfo: "skip", showlegend: false }
+    ], {
+      height: 190, margin: { l: 60, r: 12, t: 26, b: 36 }, plot_bgcolor: "white", paper_bgcolor: "white", showlegend: false,
+      title: { text: `Residuals${std ? " × √w" : ""} · Durbin–Watson ${dw.toFixed(2)}${dw < 1.5 ? " (systematic misfit?)" : ""}`, font: { size: 11 } },
+      xaxis: { showline: true, mirror: true, linecolor: "#334155", ticks: "outside", tickfont: { size: 10 } },
+      yaxis: { showline: true, mirror: true, linecolor: "#334155", ticks: "outside", tickfont: { size: 10 }, zeroline: false }
+    }, { displaylogo: false, responsive: true, displayModeBar: false });
+  });
+}
+
+// Parameter names a model will report, for the global-fit checkboxes.
+function fitParamNames(model, order) {
+  const M = {
+    linear: ['intercept', 'slope'], exp: ['A', 'b', 'c'], power: ['a', 'b'], log: ['a', 'b'],
+    gaussian: ['amplitude', 'center', 'sigma', 'baseline'], lorentzian: ['amplitude', 'center', 'gamma (HWHM)', 'baseline'],
+    langmuir: ['y0', 'A (max response)', 'K (half-saturation)'], hill: ['y0', 'A (max response)', 'K (half-saturation)', 'n (Hill coefficient)']
+  };
+  if (model === 'poly') return Array.from({ length: Math.max(2, Math.min(order || 2, 10)) + 1 }, (_, j) => 'a' + j);
+  if (model === 'custom') { const c = compileCustomEquation(customFitSpec().equation); return c.error ? [] : c.params; }
+  return M[model] || [];
+}
+
+function updateGlobalFitParams() {
+  const wrap = document.getElementById("fitGlobalWrap"); if (!wrap) return;
+  const on = document.getElementById("fitGlobal")?.checked;
+  const model = document.getElementById("fitModel").value;
+  wrap.style.display = on && model !== 'none' ? 'block' : 'none';
+  if (!on) return;
+  const box = document.getElementById("fitGlobalParams");
+  const prev = new Set([...box.querySelectorAll('input:checked')].map(i => i.value));
+  const names = fitParamNames(model, parseInt(document.getElementById("fitOrder").value) || 2);
+  // sensible defaults: the binding constant / time constant / centre are shared
+  const DEF = /^(K|b|center|n|t\d*|tau|k)/;
+  box.innerHTML = names.length ? names.map(nm => {
+    const esc = String(nm).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const checked = prev.size ? prev.has(nm) : DEF.test(nm);
+    return `<label class="toggle-item"><input type="checkbox" value="${esc}"${checked ? ' checked' : ''}>${esc}</label>`;
+  }).join('') : '<span style="font-size:12px;color:var(--hint)">Type a valid equation first.</span>';
+}
+
+function globalSharedNames() {
+  return [...document.querySelectorAll('#fitGlobalParams input:checked')].map(i => i.value);
+}
+
+// One model fitted to several datasets at once; parameters named in `shared`
+// take one common value, the others one value per dataset. The extra-sum-of-
+// squares F-test compares it with separate fits: p > 0.05 means sharing the
+// parameters is consistent with the data.
+function globalFit(sets, model, order, shared) {
+  if (sets.length < 2) return { error: 'A global fit needs at least two datasets.' };
+  const fits = sets.map(s => fitModel(s.x, s.y, model, order, s.ey));
+  const bad = fits.findIndex(f => !f);
+  if (bad >= 0) return { error: `“${sets[bad].name}” could not be fitted on its own, so no starting values exist for the global fit.` };
+  const names = fits[0].names, K = names.length, D = sets.length;
+  const sh = names.map(nm => shared.includes(nm));
+  if (!sh.some(Boolean)) return { error: 'Tick at least one parameter to share.' };
+  // parameter index map: map[d][j] → position in the global vector
+  const Q0 = [], map = sets.map(() => new Array(K));
+  names.forEach((nm, j) => {
+    if (sh[j]) { const v = fits.map(f => f.values[j]); const at = Q0.length; Q0.push(v.reduce((a, b) => a + b, 0) / D); map.forEach(m => m[j] = at); }
+  });
+  names.forEach((nm, j) => { if (!sh[j]) fits.forEach((f, d) => { map[d][j] = Q0.length; Q0.push(f.values[j]); }); });
+  const X = [], Y = [], S = [], DS = [];
+  fits.forEach((f, d) => f.x.forEach((xi, i) => { X.push(xi); Y.push(f.y[i]); S.push(f.weighted ? 1 / Math.sqrt(f.w[i]) : NaN); DS.push(d); }));
+  const weighted = fits.every(f => f.weighted);
+  const par = (d, Q) => map[d].map(at => Q[at]);
+  const fG = (i, Q) => fits[DS[i]].f(X[i], par(DS[i], Q));
+  const idx = X.map((_, i) => i);
+  const res = lmFitWithErrors(fG, idx, Y, Q0, weighted ? S : null);
+  if (!res) return { error: 'The global fit did not converge. Try sharing fewer parameters.' };
+  const N = X.length, Kg = Q0.length, Ki = fits.reduce((a, f) => a + f.k, 0);
+  let chiG = 0; idx.forEach(i => { const r = Y[i] - fG(i, res.values); chiG += (weighted ? 1 / (S[i] * S[i]) : 1) * r * r; });
+  const chiI = fits.reduce((a, f) => a + f.chi2, 0);
+  const dfI = N - Ki, dfG = N - Kg, dNum = dfG - dfI;
+  const F = dNum > 0 && dfI > 0 && chiI > 0 ? ((chiG - chiI) / dNum) / (chiI / dfI) : NaN;
+  const pF = Number.isFinite(F) ? fUpperP(Math.max(0, F), dNum, dfI) : NaN;
+  const per = fits.map((f, d) => {
+    const p = par(d, res.values), e = map[d].map(at => res.errors[at]);
+    const fp = xi => f.f(xi, p);
+    const yh = f.x.map(fp), ym = f.y.reduce((a, b) => a + b, 0) / f.n;
+    let ss = 0, st = 0; f.y.forEach((v, i) => { ss += (v - yh[i]) ** 2; st += (v - ym) ** 2; });
+    const r2 = st ? 1 - ss / st : 0;
+    return Object.assign({}, f, {
+      label: 'Global ' + f.label, values: p, errors: e, derived: [], predict: fp, r2, adjR2: NaN, ssRes: ss,
+      eqText: (model === 'custom' ? f.eqText : f.label) + ' — shared: ' + shared.join(', '),
+      isGlobal: true, sharedMask: sh, cov: null, datasetName: sets[d].name, converged: res.converged
+    });
+  });
+  return {
+    names, sh, shared, per, model, label: fits[0].label, N, Kg, Ki, chiG, chiI, F, pF, dNum, dfI, weighted,
+    sharedValues: names.map((nm, j) => sh[j] ? { name: nm, value: res.values[map[0][j]], se: res.errors[map[0][j]] } : null).filter(Boolean),
+    r2: res.r2, converged: res.converged
+  };
+}
+
+function renderGlobalSummary(G) {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  if (G.error) return `<div class="fit-result"><b>Global fit</b><div style="font-size:13px;color:var(--danger,#dc2626);margin-top:4px;">${esc(G.error)}</div></div>`;
+  let rows = G.sharedValues.map(s => `<tr><td>${esc(s.name)} <span style="color:var(--hint)">(shared)</span></td><td><b>${fmtWithErr(s.value, s.se)}</b></td></tr>`).join('');
+  rows += `<tr><td>Datasets / points</td><td>${G.per.length} / ${G.N}</td></tr>`;
+  rows += `<tr><td>Parameters: global / separate fits</td><td>${G.Kg} / ${G.Ki}</td></tr>`;
+  rows += `<tr><td>${G.weighted ? 'χ²' : 'RSS'}: global / separate fits</td><td>${fmtNum(G.chiG)} / ${fmtNum(G.chiI)}</td></tr>`;
+  if (Number.isFinite(G.F)) rows += `<tr><td>F-test, shared vs separate</td><td>F(${G.dNum}, ${G.dfI}) = ${fmtNum(G.F)}, ${fmtP(G.pF)} — ${G.pF > 0.05 ? 'sharing is consistent with the data' : '<span style="color:var(--danger,#dc2626)">the datasets differ in the shared parameter(s)</span>'}</td></tr>`;
+  return `<div class="fit-result"><b>Global ${esc(G.label)} fit${G.converged ? '' : ' <span style="color:var(--danger,#dc2626)">(not fully converged)</span>'}</b><table>${rows}</table><div style="font-size:11px;color:var(--hint,#64748b);margin-top:4px;">One fit of every dataset together; the per-dataset values follow below. ± values are 1σ standard errors.</div></div>`;
+}
+
+/* ---------- model comparison ---------- */
+function compareFitModels() {
+  const sets = window.lastXYFitSets || [];
+  if (!sets.length) { alert('Plot the data first (▶ Plot), then compare models.'); return; }
+  const s = sets[0];
+  const cand = [['linear', 1, 'Linear'], ['poly', 2, 'Polynomial (2)'], ['poly', 3, 'Polynomial (3)'], ['exp', 0, 'Exponential'], ['power', 0, 'Power'], ['log', 0, 'Logarithmic'],
+    ['gaussian', 0, 'Gaussian peak'], ['lorentzian', 0, 'Lorentzian peak'], ['langmuir', 0, 'Langmuir'], ['hill', 0, 'Hill']];
+  if (document.getElementById("fitModel").value === "custom" && !compileCustomEquation(customFitSpec().equation).error) cand.push(['custom', 0, 'Custom']);
+  const rows = cand.map(([m, o, lab]) => {
+    const f = fitModel(s.x, s.y, m, o, s.ey);
+    if (!f) return { lab, fail: true };
+    const S = f.weighted ? f.chi2 : f.ssRes, n = f.n, K = f.k + 1;   // + 1 for the residual variance
+    if (!(S > 0) || n - K - 1 <= 0) return { lab, fail: true };
+    const aic = n * Math.log(S / n) + 2 * K, aicc = aic + 2 * K * (K + 1) / (n - K - 1), bic = n * Math.log(S / n) + K * Math.log(n);
+    return { lab, m, o, f, S, k: f.k, n, aicc, bic };
+  });
+  const ok = rows.filter(r => !r.fail);
+  if (!ok.length) { document.getElementById('fitCompareBox').innerHTML = '<div class="fit-result">No model could be fitted to these data.</div>'; return; }
+  const best = Math.min(...ok.map(r => r.aicc));
+  const wsum = ok.reduce((a, r) => a + Math.exp(-(r.aicc - best) / 2), 0);
+  ok.forEach(r => { r.d = r.aicc - best; r.wt = Math.exp(-r.d / 2) / wsum; });
+  // nested pairs: F-test for whether the extra parameter(s) are justified
+  const get = lab => ok.find(r => r.lab === lab);
+  const nested = [['Linear', 'Polynomial (2)'], ['Polynomial (2)', 'Polynomial (3)'], ['Langmuir', 'Hill']].map(([a, b]) => {
+    const A = get(a), B = get(b); if (!A || !B || B.n - B.k <= 0) return null;
+    const F = ((A.S - B.S) / (B.k - A.k)) / (B.S / (B.n - B.k)), p = fUpperP(Math.max(0, F), B.k - A.k, B.n - B.k);
+    return `<tr><td>${a} → ${b}</td><td>F(${B.k - A.k}, ${B.n - B.k}) = ${fmtNum(F)}</td><td>${fmtP(p)}</td><td>${p < 0.05 ? `the extra term is justified: prefer ${b}` : `no significant gain: keep ${a}`}</td></tr>`;
+  }).filter(Boolean);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  ok.sort((a, b) => a.aicc - b.aicc);
+  const tbl = ok.map(r => `<tr${r.d === 0 ? ' style="font-weight:600"' : ''}><td>${r.lab}</td><td>${r.k}</td><td>${fmtNum(r.S)}</td><td>${r.f.adjR2.toFixed(5)}</td><td>${r.aicc.toFixed(2)}</td><td>${r.d.toFixed(2)}</td><td>${(100 * r.wt).toFixed(1)} %</td><td>${r.bic.toFixed(2)}</td></tr>`).join('');
+  const failed = rows.filter(r => r.fail).map(r => r.lab);
+  document.getElementById('fitCompareBox').innerHTML = `<div class="fit-result"><b>Model comparison — ${esc(s.name)}</b>
+    <div style="overflow-x:auto"><table class="peak-table" style="font-size:12px"><thead><tr><th>Model</th><th>k</th><th>${ok[0].f.weighted ? 'χ²' : 'RSS'}</th><th>Adj. R²</th><th>AICc</th><th>ΔAICc</th><th>Akaike weight</th><th>BIC</th></tr></thead><tbody>${tbl}</tbody></table></div>
+    ${nested.length ? `<div style="font-weight:600;margin-top:8px;font-size:12px">Nested models (F-test)</div><div style="overflow-x:auto"><table class="peak-table" style="font-size:12px"><tbody>${nested.join('')}</tbody></table></div>` : ''}
+    <div style="font-size:11px;color:var(--hint,#64748b);margin-top:6px;">Lowest AICc is best. ΔAICc &lt; 2: about as good; 4–7: clearly less support; &gt; 10: essentially none. The Akaike weight is the probability that a model is the best of those listed. Choose a model that also makes physical sense.${failed.length ? ' Not fitted: ' + failed.join(', ') + '.' : ''}</div></div>`;
+  rxTrack && rxTrack('xy-compare-models');
+}
+
+/* ---------- calibration: unknowns and standard addition ---------- */
+// Parse "0.52, 0.55, 0.53; 1.10, 1.12" → [[0.52,0.55,0.53],[1.10,1.12]]
+function parseReplicateSets(text) {
+  return String(text || '').split(/[;\n]+/).map(part => part.split(/[,\s]+/).filter(t => t !== '').map(Number).filter(Number.isFinite)).filter(a => a.length);
+}
+
+// x for a response y0 on the fitted curve, searched inside the calibrated range.
+function invertFit(fit, y0) {
+  const xs = fit.x, lo = Math.min(...xs), hi = Math.max(...xs), N = 400;
+  let best = null;
+  for (let i = 0; i < N; i++) {
+    const a = lo + (hi - lo) * i / N, b = lo + (hi - lo) * (i + 1) / N;
+    const fa = fit.predict(a) - y0, fb = fit.predict(b) - y0;
+    if (!Number.isFinite(fa) || !Number.isFinite(fb)) continue;
+    if (fa === 0) return a;
+    if (fa * fb < 0) { let l = a, h = b, fl = fa; for (let k = 0; k < 80; k++) { const m = (l + h) / 2, fm = fit.predict(m) - y0; if (fl * fm <= 0) h = m; else { l = m; fl = fm; } } best = (l + h) / 2; break; }
+  }
+  return best;
+}
+
+function calibrationUnknowns(fit, groups, level) {
+  const n = fit.n, s2 = fit.ssRes / fit.dof, s = Math.sqrt(s2), t = tQuantile(level, fit.dof);
+  const xm = fit.x.reduce((a, b) => a + b, 0) / n, Sxx = fit.x.reduce((a, v) => a + (v - xm) ** 2, 0);
+  const ym = fit.y.reduce((a, b) => a + b, 0) / n;
+  return groups.map(g => {
+    const m = g.length, y0 = g.reduce((a, b) => a + b, 0) / m;
+    const x0 = invertFit(fit, y0);
+    if (x0 === null) return { y0, m, x0: null };
+    let sx;
+    if (fit.model === 'linear') {
+      // Miller & Miller: s_x0 = (s_y/x/|b|)·√(1/m + 1/n + (ȳ0 − ȳ)²/(b²·Sxx))
+      const b = fit.values[1];
+      sx = (s / Math.abs(b)) * Math.sqrt(1 / m + 1 / n + (y0 - ym) ** 2 / (b * b * Sxx));
+    } else {
+      // delta method: var x0 = (var ŷ(x0) + s²/m) / (dy/dx)²
+      const h = 1e-6 * (Math.abs(x0) || 1), slope = (fit.predict(x0 + h) - fit.predict(x0 - h)) / (2 * h);
+      const g = fitJacobian(fit.f, [x0], fit.values)[0];
+      let v = 0; for (let i = 0; i < g.length; i++) for (let j = 0; j < g.length; j++) v += g[i] * fit.cov[i][j] * g[j];
+      sx = Math.sqrt(Math.max(0, v) + s2 / m) / Math.abs(slope);
+    }
+    return { y0, m, x0, sx, ci: t * sx, t };
+  });
+}
+
+function standardAddition(x, y, level) {
+  const fit = fitModel(x, y, 'linear', 1, null);
+  if (!fit) return null;
+  const a = fit.values[0], b = fit.values[1], n = fit.n, s = Math.sqrt(fit.ssRes / fit.dof);
+  const xm = fit.x.reduce((p, v) => p + v, 0) / n, ym = fit.y.reduce((p, v) => p + v, 0) / n, Sxx = fit.x.reduce((p, v) => p + (v - xm) ** 2, 0);
+  const c = a / b;   // |x-intercept|
+  const sc = (s / Math.abs(b)) * Math.sqrt(1 / n + ym * ym / (b * b * Sxx));
+  const t = tQuantile(level, fit.dof);
+  return { fit, c, sc, ci: t * sc, t };
+}
+
+</script>
+<script>
+/* js/analysis/xyTools.js */
+/* ═══════════════════════════════════════════════════════════
+   XY TOOLS
+   Pipeline steps: unit transforms (nm ↔ eV ↔ cm⁻¹; absorbance ↔
+   transmittance; Kubelka–Munk) and Savitzky–Golay derivatives.
+   Tools (card ⑦): area under the curve, unknowns from a calibration curve,
+   standard addition, optical band gap (Tauc), XRD d-spacing / Scherrer /
+   Williamson–Hall, Stern–Volmer quenching.
+═══════════════════════════════════════════════════════════ */
+
+const HC_EV_NM = 1239.84198;   // h·c in eV·nm
+
+function xyTransformXY(x, y) {
+  const xt = document.getElementById("xyXTransform")?.value || "none";
+  const yt = document.getElementById("xyYTransform")?.value || "none";
+  let X = x, Y = y;
+  if (xt === "nm2ev" || xt === "ev2nm") X = x.map(v => v > 0 ? HC_EV_NM / v : NaN);
+  else if (xt === "nm2cm" || xt === "cm2nm") X = x.map(v => v > 0 ? 1e7 / v : NaN);
+  const km = R => R > 0 && R <= 1 ? (1 - R) ** 2 / (2 * R) : NaN;
+  if (yt === "a2t") Y = y.map(v => 100 * Math.pow(10, -v));
+  else if (yt === "t2a") Y = y.map(v => v > 0 ? -Math.log10(v / 100) : NaN);
+  else if (yt === "tf2a") Y = y.map(v => v > 0 ? -Math.log10(v) : NaN);
+  else if (yt === "r2km") Y = y.map(v => km(v / 100));
+  else if (yt === "rf2km") Y = y.map(v => km(v));
+  else if (yt === "log10") Y = y.map(v => v > 0 ? Math.log10(v) : NaN);
+  else if (yt === "ln") Y = y.map(v => v > 0 ? Math.log(v) : NaN);
+  return { x: X, y: Y, changedX: xt !== "none", changedY: yt !== "none" };
+}
+
+function xyDerivative(x, y) {
+  const d = parseInt(document.getElementById("xyDeriv")?.value) || 0;
+  if (!d || y.length < 3) return y;
+  // sort by x for the local fits, then return in the original order
+  const idx = x.map((_, i) => i).sort((a, b) => x[a] - x[b]);
+  const xs = idx.map(i => x[i]), ys = idx.map(i => y[i]);
+  const ds = sgDerivative(xs, ys, d, parseInt(document.getElementById("xyDerivWin")?.value) || 9, d === 2 ? 3 : 2);
+  const out = new Array(y.length); idx.forEach((i, k) => out[i] = ds[k]);
+  return out;
+}
+
+function xyPipelineActive() {
+  return (document.getElementById("xyXTransform")?.value || "none") !== "none" || (document.getElementById("xyYTransform")?.value || "none") !== "none" || (parseInt(document.getElementById("xyDeriv")?.value) || 0) > 0;
+}
+
+function updateXYTransformHint() {
+  const el = document.getElementById("xyTransformHint"); if (!el) return;
+  const xt = document.getElementById("xyXTransform").value, yt = document.getElementById("xyYTransform").value;
+  const XL = { nm2ev: "Photon energy (eV)", ev2nm: "Wavelength (nm)", nm2cm: "Wavenumber (cm⁻¹)", cm2nm: "Wavelength (nm)" };
+  const YL = { a2t: "Transmittance (%)", t2a: "Absorbance", tf2a: "Absorbance", r2km: "F(R) (Kubelka–Munk)", rf2km: "F(R) (Kubelka–Munk)", log10: "log₁₀ y", ln: "ln y" };
+  const parts = [];
+  if (XL[xt]) parts.push(`X axis title: <a href="#" onclick="document.getElementById('xyXlabel')&&(document.getElementById('xyXlabel').value='${XL[xt]}');return false">${XL[xt]}</a>`);
+  if (YL[yt]) parts.push(`Y axis title: <a href="#" onclick="document.getElementById('xyYlabel')&&(document.getElementById('xyYlabel').value='${YL[yt]}');return false">${YL[yt]}</a>`);
+  el.innerHTML = parts.length ? 'Suggested — click to use: ' + parts.join(' · ') : '';
+}
+
+/* ---------- tools card ---------- */
+function switchXYTool() {
+  const v = document.getElementById("xyToolSel").value;
+  document.querySelectorAll('[id^="xyToolPane_"]').forEach(el => el.style.display = el.id === 'xyToolPane_' + v ? 'block' : 'none');
+}
+
+let lastXYTool = null;
+
+function xyToolSets() {
+  if (!window.lastXYFitSets || !window.lastXYFitSets.length) {
+    const raw = gatherXYDatasets().filter(ds => ds.x.length && ds.y.length);
+    if (!raw.length) return null;
+    plotXY();
+  }
+  return window.lastXYFitSets;
+}
+
+function xyToolShow(title) {
+  const sec = document.getElementById("xyToolSection");
+  sec.style.display = "block";
+  if (window.rxShowResult) rxShowResult("xyToolSection");
+  document.getElementById("xyToolTitle").textContent = title;
+  ["xyToolPlot", "xyToolPlot2"].forEach(id => { Plotly.purge(id); document.getElementById(id).style.display = "none"; });
+}
+
+function xyToolPlot(div, traces, layout) {
+  const el = document.getElementById(div); el.style.display = "block";
+  Plotly.newPlot(el, traces, Object.assign({ plot_bgcolor: "white", paper_bgcolor: "white", height: 400, margin: { l: 75, r: 25, t: 50, b: 60 },
+    legend: { x: 0.01, y: 0.99, bgcolor: "rgba(255,255,255,0.85)", bordercolor: "#94a3b8", borderwidth: 1 } }, layout),
+    { displaylogo: false, responsive: true, edits: { titleText: true, axisTitleText: true, legendPosition: true } });
+}
+const xyAx = (t, extra) => Object.assign({ title: { text: t }, showline: true, mirror: true, ticks: "outside", zeroline: false, linecolor: "#334155" }, extra || {});
+const xyEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const xyNumOr = (id, d) => { const v = parseFloat(document.getElementById(id)?.value); return Number.isFinite(v) ? v : d; };
+const xyLevel = () => parseFloat(document.getElementById("xyToolLevel")?.value) || 0.95;
+
+function sortedXY(s) {
+  const idx = s.x.map((_, i) => i).filter(i => Number.isFinite(s.x[i]) && Number.isFinite(s.y[i])).sort((a, b) => s.x[a] - s.x[b]);
+  return { x: idx.map(i => s.x[i]), y: idx.map(i => s.y[i]) };
+}
+
+function runXYTool() {
+  const tool = document.getElementById("xyToolSel").value;
+  const sets = xyToolSets();
+  if (!sets) { alert("Load or paste XY data first."); return; }
+  rxTrack && rxTrack('xy-tool-' + tool);
+  ({ area: toolArea, unknown: toolUnknown, stdadd: toolStdAdd, tauc: toolTauc, xrd: toolXRD, sv: toolSternVolmer })[tool](sets);
+}
+
+function downloadXYToolCSV() {
+  if (!lastXYTool) { alert("Run a tool first."); return; }
+  downloadBlob(lastXYTool.csv, `RNSpectraX_${lastXYTool.kind}.csv`, "text/csv");
+}
+
+/* ---------- area under the curve ---------- */
+function toolArea(sets) {
+  const lo = parseFloat(document.getElementById("xyAucLo").value), hi = parseFloat(document.getElementById("xyAucHi").value);
+  const base = document.getElementById("xyAucBase").checked;
+  const rows = [], traces = [];
+  sets.forEach((s, di) => {
+    const d = sortedXY(s);
+    const keep = d.x.map((v, i) => i).filter(i => (!Number.isFinite(lo) || d.x[i] >= lo) && (!Number.isFinite(hi) || d.x[i] <= hi));
+    if (keep.length < 2) { rows.push({ name: s.name, fail: true }); return; }
+    const x = keep.map(i => d.x[i]), y0 = keep.map(i => d.y[i]);
+    const bl = base ? x.map(v => y0[0] + (y0[y0.length - 1] - y0[0]) * (v - x[0]) / ((x[x.length - 1] - x[0]) || 1)) : x.map(() => 0);
+    const y = y0.map((v, i) => v - bl[i]);
+    let A = 0, Ax = 0, Aabs = 0;
+    for (let i = 1; i < x.length; i++) { const h = x[i] - x[i - 1], m = (y[i] + y[i - 1]) / 2; A += h * m; Ax += h * (x[i] * y[i] + x[i - 1] * y[i - 1]) / 2; Aabs += h * Math.abs(m); }
+    let im = 0; y.forEach((v, i) => { if (Math.abs(v) > Math.abs(y[im])) im = i; });
+    rows.push({ name: s.name, from: x[0], to: x[x.length - 1], A, centroid: A ? Ax / A : NaN, px: x[im], py: y[im], Aabs });
+    const col = GROUP_COLORS[di % GROUP_COLORS.length];
+    traces.push({ x, y: bl, mode: "lines", line: { width: 0.8, color: col, dash: "dot" }, showlegend: false, hoverinfo: "skip" });
+    traces.push({ x, y: y0, mode: "lines", line: { width: 1.6, color: col }, name: `${s.name} (area ${fmtNum(A)})`, fill: "tonexty", fillcolor: hexToRgba(col, 0.2) });
+  });
+  xyToolShow("Area under the curve");
+  document.getElementById("xyToolBox").innerHTML = `<div style="overflow-x:auto"><table class="peak-table"><thead><tr><th>Dataset</th><th>From</th><th>To</th><th>Area</th><th>|Area|</th><th>Centroid x</th><th>Extremum x</th><th>Extremum y</th></tr></thead><tbody>${rows.map(r => r.fail ? `<tr><td>${xyEsc(r.name)}</td><td colspan="7">fewer than 2 points in the range</td></tr>` : `<tr><td>${xyEsc(r.name)}</td><td>${fmtNum(r.from)}</td><td>${fmtNum(r.to)}</td><td><b>${fmtNum(r.A)}</b></td><td>${fmtNum(r.Aabs)}</td><td>${fmtNum(r.centroid)}</td><td>${fmtNum(r.px)}</td><td>${fmtNum(r.py)}</td></tr>`).join('')}</tbody></table></div>
+    <div style="font-size:11px;color:var(--hint);margin-top:6px;">Trapezoid rule on the processed data${base ? ', above a straight baseline joining the two ends of the range' : ''}. |Area| counts parts below the baseline as positive.</div>`;
+  xyToolPlot("xyToolPlot", traces, { title: { text: "Integrated region", font: { size: 15 } }, xaxis: xyAx(document.getElementById("xyXlabel")?.value || "X"), yaxis: xyAx(document.getElementById("xyYlabel")?.value || "Y") });
+  lastXYTool = { kind: "Area", csv: "dataset,from,to,area,abs_area,centroid,extremum_x,extremum_y\n" + rows.filter(r => !r.fail).map(r => [csvq(r.name), r.from, r.to, r.A, r.Aabs, r.centroid, r.px, r.py].join(",")).join("\n") + "\n" };
+}
+
+/* ---------- unknowns from a calibration curve ---------- */
+function toolUnknown(sets) {
+  const s = sets[0];
+  let model = document.getElementById("fitModel").value;
+  if (model === 'none' || model === 'gaussian' || model === 'lorentzian') model = 'linear';
+  const fit = fitModel(s.x, s.y, model, parseInt(document.getElementById("fitOrder").value) || 2, s.ey);
+  if (!fit) { alert("The calibration could not be fitted with the " + model + " model."); return; }
+  const groups = parseReplicateSets(document.getElementById("xyUnkY").value);
+  if (!groups.length) { alert("Type the measured response(s) of the unknown, e.g. 0.52, 0.55, 0.53 (replicates); separate unknowns with ;"); return; }
+  const level = xyLevel(), dil = xyNumOr("xyUnkDil", 1);
+  const res = calibrationUnknowns(fit, groups, level);
+  const pct = Math.round(level * 100) + " %";
+  xyToolShow("Unknowns from the calibration curve");
+  const xn = document.getElementById("xyXlabel")?.value || "x";
+  document.getElementById("xyToolBox").innerHTML = `<div class="fit-result"><b>Calibration — ${xyEsc(s.name)}</b><div style="font-size:13px;color:#475569;margin-top:4px;">${xyEsc(fit.eqText)} · R² = ${fit.r2.toFixed(5)} · n = ${fit.n}</div></div>
+    <div style="overflow-x:auto"><table class="peak-table"><thead><tr><th>Unknown</th><th>Replicates</th><th>Mean response</th><th>${xyEsc(xn)}</th><th>SE</th><th>${pct} CI</th>${dil !== 1 ? `<th>× dilution ${dil}</th>` : ''}</tr></thead><tbody>${res.map((r, i) => r.x0 === null
+      ? `<tr><td>${i + 1}</td><td>${r.m}</td><td>${fmtNum(r.y0)}</td><td colspan="${dil !== 1 ? 4 : 3}" style="color:var(--danger,#dc2626)">outside the calibrated range — not extrapolated</td></tr>`
+      : `<tr><td>${i + 1}</td><td>${r.m}</td><td>${fmtNum(r.y0)}</td><td><b>${fmtNum(r.x0)}</b></td><td>${fmtNum(r.sx)}</td><td>${fmtNum(r.x0 - r.ci)} – ${fmtNum(r.x0 + r.ci)}</td>${dil !== 1 ? `<td>${fmtWithErr(r.x0 * dil, r.sx * dil)}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+    <div style="font-size:11px;color:var(--hint);margin-top:6px;">${model === 'linear' ? 'SE from the standard formula for a straight-line calibration, s<sub>x0</sub> = (s<sub>y/x</sub>/|b|)·√(1/m + 1/n + (ȳ₀ − ȳ)²/(b²·Σ(x − x̄)²)), with m replicate readings of the unknown.' : 'SE by the delta method: the uncertainty of the curve at x₀ plus the scatter of m readings, divided by the local slope.'} The CI uses t with n − k degrees of freedom. Results outside the calibrated range are not extrapolated. Uses the model chosen under ③ Curve Fitting (linear when none).</div>`;
+  const lo = Math.min(...fit.x), hi = Math.max(...fit.x), fx = Array.from({ length: 200 }, (_, i) => lo + (hi - lo) * i / 199);
+  const ok = res.filter(r => r.x0 !== null);
+  xyToolPlot("xyToolPlot", [
+    { x: fit.x, y: fit.y, mode: "markers", name: "Standards", marker: { size: 8, color: "#1f77b4" } },
+    { x: fx, y: fx.map(fit.predict), mode: "lines", name: "Calibration", line: { color: "#475569", dash: "dash" } },
+    { x: ok.map(r => r.x0), y: ok.map(r => r.y0), mode: "markers", name: `Unknowns (± ${pct} CI)`, marker: { size: 10, color: "#d62728", symbol: "diamond" }, error_x: { type: "data", array: ok.map(r => r.ci), visible: true, color: "#d62728" } }
+  ], { title: { text: "Calibration and unknowns", font: { size: 15 } }, xaxis: xyAx(xn), yaxis: xyAx(document.getElementById("xyYlabel")?.value || "Response") });
+  lastXYTool = { kind: "Unknowns", csv: `model,${csvq(fit.label)}\nunknown,replicates,mean_response,x0,se,ci_low,ci_high,level${dil !== 1 ? ",x0_times_dilution" : ""}\n` + res.map((r, i) => r.x0 === null ? `${i + 1},${r.m},${r.y0},out of range,,,,${level}` : [i + 1, r.m, r.y0, r.x0, r.sx, r.x0 - r.ci, r.x0 + r.ci, level].concat(dil !== 1 ? [r.x0 * dil] : []).join(",")).join("\n") + "\n" };
+}
+
+/* ---------- standard addition ---------- */
+function toolStdAdd(sets) {
+  const s = sets[0], level = xyLevel(), dil = xyNumOr("xySaDil", 1);
+  const r = standardAddition(s.x, s.y, level);
+  if (!r) { alert("At least 3 points are needed for standard addition."); return; }
+  const pct = Math.round(level * 100) + " %";
+  xyToolShow("Standard addition");
+  const xn = document.getElementById("xyXlabel")?.value || "added concentration";
+  document.getElementById("xyToolBox").innerHTML = `<div class="fit-result"><b>Standard addition — ${xyEsc(s.name)}</b><table>
+    <tr><td>Line</td><td>${xyEsc(r.fit.eqText)} (R² = ${r.fit.r2.toFixed(5)}, n = ${r.fit.n})</td></tr>
+    <tr><td>Concentration in the measured solution</td><td><b>${fmtWithErr(r.c, r.sc)}</b> (${pct} CI ${fmtNum(r.c - r.ci)} – ${fmtNum(r.c + r.ci)})</td></tr>
+    ${dil !== 1 ? `<tr><td>In the original sample (× ${dil})</td><td><b>${fmtWithErr(r.c * dil, r.sc * dil)}</b></td></tr>` : ''}</table>
+    <div style="font-size:11px;color:var(--hint);margin-top:4px;">c = intercept / slope (the magnitude of the x-intercept); s<sub>c</sub> = (s<sub>y/x</sub>/|b|)·√(1/n + ȳ²/(b²·Σ(x − x̄)²)). X must be the concentration added to equal portions of the sample, in the same unit for the result.</div></div>`;
+  const xe = -r.c, hi = Math.max(...r.fit.x);
+  xyToolPlot("xyToolPlot", [
+    { x: r.fit.x, y: r.fit.y, mode: "markers", name: "Spiked portions", marker: { size: 8, color: "#1f77b4" } },
+    { x: [xe, hi], y: [r.fit.predict(xe), r.fit.predict(hi)], mode: "lines", name: "Fit, extrapolated", line: { color: "#475569", dash: "dash" } },
+    { x: [xe], y: [0], mode: "markers", name: `−c = ${fmtNum(xe)}`, marker: { size: 11, color: "#d62728", symbol: "x" }, error_x: { type: "data", array: [r.ci], visible: true, color: "#d62728" } }
+  ], { title: { text: "Standard addition", font: { size: 15 } }, xaxis: xyAx(xn, { zeroline: true }), yaxis: xyAx(document.getElementById("xyYlabel")?.value || "Response", { zeroline: true }) });
+  lastXYTool = { kind: "StandardAddition", csv: `slope,${r.fit.values[1]}\nintercept,${r.fit.values[0]}\nconcentration,${r.c}\nse,${r.sc}\nci_low,${r.c - r.ci}\nci_high,${r.c + r.ci}\nlevel,${level}\ndilution,${dil}\noriginal_sample,${r.c * dil}\n` };
+}
+
+/* ---------- optical band gap (Tauc) ---------- */
+const TAUC = { da: [2, "direct allowed"], ia: [0.5, "indirect allowed"], df: [2 / 3, "direct forbidden"], if: [1 / 3, "indirect forbidden"] };
+
+function taucData(s) {
+  const unit = document.getElementById("xyTaucUnit").value, ykind = document.getElementById("xyTaucY").value;
+  const [expo] = TAUC[document.getElementById("xyTaucType").value];
+  const isNm = unit === "nm" || (unit === "auto" && Math.max(...s.x.filter(Number.isFinite)) > 50);
+  const km = R => R > 0 && R <= 1 ? (1 - R) ** 2 / (2 * R) : NaN;
+  const pts = s.x.map((xv, i) => {
+    const E = isNm ? HC_EV_NM / xv : xv;
+    const a = ykind === "abs" ? s.y[i] : ykind === "rpct" ? km(s.y[i] / 100) : km(s.y[i]);
+    const t = a * E > 0 ? Math.pow(a * E, expo) : NaN;
+    return { E, t };
+  }).filter(p => Number.isFinite(p.E) && Number.isFinite(p.t) && p.E > 0).sort((a, b) => a.E - b.E);
+  return { pts, isNm };
+}
+
+// automatic linear region: the steepest straight stretch (R² ≥ 0.99) of the
+// rising edge, among windows of about 1/12 of the points
+function taucAutoRange(pts) {
+  const n = pts.length, w = Math.max(5, Math.round(n / 12));
+  const tMax = Math.max(...pts.map(p => p.t));
+  let best = null;
+  for (let i = 0; i + w <= n; i++) {
+    const seg = pts.slice(i, i + w);
+    if (seg[w - 1].t < 0.1 * tMax) continue;
+    const f = fitModel(seg.map(p => p.E), seg.map(p => p.t), 'linear', 1, null);
+    if (!f || f.values[1] <= 0 || f.r2 < 0.99) continue;
+    if (!best || f.values[1] > best.slope) best = { lo: seg[0].E, hi: seg[w - 1].E, slope: f.values[1] };
+  }
+  return best;
+}
+
+function toolTauc(sets) {
+  const s = sets[0];
+  const { pts, isNm } = taucData(s);
+  if (pts.length < 8) { alert("Too few valid points for a Tauc plot. Check that Y is absorbance (or reflectance) and X is wavelength (nm) or energy (eV)."); return; }
+  let lo = parseFloat(document.getElementById("xyTaucLo").value), hi = parseFloat(document.getElementById("xyTaucHi").value), auto = false;
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
+    const a = taucAutoRange(pts);
+    if (!a) { alert("No straight rising edge was found automatically. Enter the fit range (eV) by hand."); return; }
+    lo = a.lo; hi = a.hi; auto = true;
+  }
+  const seg = pts.filter(p => p.E >= Math.min(lo, hi) && p.E <= Math.max(lo, hi));
+  const fit = fitModel(seg.map(p => p.E), seg.map(p => p.t), 'linear', 1, null);
+  if (!fit || fit.values[1] === 0) { alert("The fit range needs at least 3 points with a rising signal."); return; }
+  const [a, b] = fit.values, C = fit.cov, Eg = -a / b;
+  // var(Eg) by the delta method on Eg = −a/b
+  const ga = -1 / b, gb = a / (b * b);
+  const seEg = Math.sqrt(Math.max(0, ga * ga * C[0][0] + gb * gb * C[1][1] + 2 * ga * gb * C[0][1]));
+  const [expo, kind] = TAUC[document.getElementById("xyTaucType").value];
+  const yk = document.getElementById("xyTaucY").value === "abs" ? "α" : "F(R)";
+  const ylab = `(${yk}·hν)${expo === 2 ? "²" : expo === 0.5 ? "<sup>1/2</sup>" : expo === 2 / 3 ? "<sup>2/3</sup>" : "<sup>1/3</sup>"}`;
+  xyToolShow("Optical band gap (Tauc plot)");
+  document.getElementById("xyToolBox").innerHTML = `<div class="fit-result"><b>Band gap — ${xyEsc(s.name)}</b><table>
+    <tr><td>E<sub>g</sub> (${kind})</td><td><b>${fmtWithErr(Eg, seEg)} eV</b>${Eg > 0 ? ` (λ ≈ ${fmtNum(HC_EV_NM / Eg)} nm)` : ''}</td></tr>
+    <tr><td>Linear region${auto ? ' (found automatically)' : ''}</td><td>${fmtNum(Math.min(lo, hi))} – ${fmtNum(Math.max(lo, hi))} eV, ${fit.n} points, R² = ${fit.r2.toFixed(5)}</td></tr>
+    <tr><td>X read as</td><td>${isNm ? 'wavelength (nm), converted with E = 1239.84/λ' : 'photon energy (eV)'}</td></tr></table>
+    <div style="font-size:11px;color:var(--hint);margin-top:4px;">${ylab} ∝ (hν − E<sub>g</sub>): the straight part of the absorption edge, extended to zero, gives E<sub>g</sub>. ± is the standard error of the intercept from the line's covariance; the choice of region usually matters more, so state it. ${yk === 'F(R)' ? 'Diffuse reflectance is converted with the Kubelka–Munk function F(R) = (1 − R)²/2R.' : 'α is taken as proportional to the absorbance.'}</div></div>`;
+  const Ex = [Eg, Math.max(...seg.map(p => p.E)) + 0.15 * (Math.max(lo, hi) - Math.min(lo, hi) + 0.2)];
+  xyToolPlot("xyToolPlot", [
+    { x: pts.map(p => p.E), y: pts.map(p => p.t), mode: "lines", name: "Tauc plot", line: { color: "#1f77b4", width: 1.6 } },
+    { x: seg.map(p => p.E), y: seg.map(p => p.t), mode: "markers", name: "Fitted region", marker: { size: 5, color: "#ff7f0e" } },
+    { x: Ex, y: Ex.map(fit.predict), mode: "lines", name: `Extrapolation: Eg = ${fmtNum(Eg)} eV`, line: { color: "#d62728", dash: "dash" } }
+  ], { title: { text: `Tauc plot (${kind})`, font: { size: 15 } }, xaxis: xyAx("Photon energy hν (eV)"), yaxis: xyAx(ylab, { rangemode: "tozero" }) });
+  lastXYTool = { kind: "BandGap", csv: `transition,${kind}\nEg_eV,${Eg}\nse_eV,${seEg}\nfit_from_eV,${Math.min(lo, hi)}\nfit_to_eV,${Math.max(lo, hi)}\nr2,${fit.r2}\n\nE_eV,tauc_y\n` + pts.map(p => `${p.E},${p.t}`).join("\n") + "\n" };
+}
+
+/* ---------- XRD: d-spacing, Scherrer, Williamson–Hall ---------- */
+function xrdAutoPeaks(d, maxN) {
+  const n = d.y.length, ymin = Math.min(...d.y), range = (Math.max(...d.y) - ymin) || 1;
+  const cand = [];
+  for (let i = 2; i < n - 2; i++) {
+    if (!(d.y[i] >= d.y[i - 1] && d.y[i] > d.y[i + 1] && d.y[i] >= d.y[i - 2] && d.y[i] >= d.y[i + 2])) continue;
+    // prominence: height above the higher of the two lowest points on either side out to ±1.5°
+    let l = d.y[i], r = d.y[i];
+    for (let j = i; j >= 0 && d.x[i] - d.x[j] <= 1.5; j--) l = Math.min(l, d.y[j]);
+    for (let j = i; j < n && d.x[j] - d.x[i] <= 1.5; j++) r = Math.min(r, d.y[j]);
+    const prom = d.y[i] - Math.max(l, r);
+    if (prom > 0.05 * range) cand.push({ x: d.x[i], prom });
+  }
+  cand.sort((a, b) => b.prom - a.prom);
+  const out = [];
+  cand.forEach(c => { if (out.length < maxN && out.every(o => Math.abs(o.x - c.x) > 0.4)) out.push(c); });
+  return out.map(c => c.x).sort((a, b) => a - b);
+}
+
+function toolXRD(sets) {
+  const d = sortedXY(sets[0]);
+  const lamSel = document.getElementById("xyXrdLam").value;
+  const lam = lamSel === "custom" ? xyNumOr("xyXrdLamC", NaN) : parseFloat(lamSel);   // Å
+  const K = xyNumOr("xyXrdK", 0.9), inst = xyNumOr("xyXrdInst", 0), win = xyNumOr("xyXrdWin", 0.6);
+  if (!(lam > 0)) { alert("Enter the X-ray wavelength in Å."); return; }
+  let pos = String(document.getElementById("xyXrdPeaks").value || "").split(/[,;\s]+/).filter(t => t !== '').map(Number).filter(Number.isFinite);
+  const auto = !pos.length;
+  if (auto) pos = xrdAutoPeaks(d, 12);
+  if (!pos.length) { alert("No peaks found. Type the 2θ positions of the peaks to analyse."); return; }
+  const rad = Math.PI / 180;
+  const rows = pos.map(p0 => {
+    const idx = d.x.map((_, i) => i).filter(i => Math.abs(d.x[i] - p0) <= win);
+    if (idx.length < 6) return { p0, fail: "too few points in the window" };
+    const f = fitModel(idx.map(i => d.x[i]), idx.map(i => d.y[i]), 'gaussian', 0, null);
+    if (!f || f.values[0] <= 0) return { p0, fail: "the peak could not be fitted" };
+    const tth = f.values[1], fwhm = 2.35482 * Math.abs(f.values[2]), seT = f.errors[1], seW = 2.35482 * f.errors[2];
+    const th = tth / 2 * rad;
+    const dsp = lam / (2 * Math.sin(th)), seD = lam * Math.cos(th) / (2 * Math.sin(th) ** 2) * (seT / 2 * rad);
+    const betaDeg = fwhm * fwhm > inst * inst ? Math.sqrt(fwhm * fwhm - inst * inst) : NaN;
+    const beta = betaDeg * rad;
+    const D = Number.isFinite(beta) ? K * lam / (beta * Math.cos(th)) / 10 : NaN;   // nm
+    const seDsize = Number.isFinite(D) ? D * (fwhm / betaDeg ** 2) * seW : NaN;
+    return { p0, tth, seT, fwhm, seW, dsp, seD, D, seDsize, beta, th, area: f.values[0] * Math.abs(f.values[2]) * Math.sqrt(2 * Math.PI) };
+  });
+  const good = rows.filter(r => !r.fail && Number.isFinite(r.beta));
+  let wh = null;
+  if (good.length >= 3) {
+    const f = fitModel(good.map(r => 4 * Math.sin(r.th)), good.map(r => r.beta * Math.cos(r.th)), 'linear', 1, null);
+    if (f && f.values[0] > 0) wh = { f, D: K * lam / f.values[0] / 10, seD: K * lam / (f.values[0] ** 2) * f.errors[0] / 10, eps: f.values[1], seEps: f.errors[1] };
+  }
+  xyToolShow("XRD: d-spacing and crystallite size");
+  document.getElementById("xyToolBox").innerHTML = `<div style="overflow-x:auto"><table class="peak-table"><thead><tr><th>2θ (°)</th><th>d (Å)</th><th>FWHM (°)</th><th>Scherrer size D (nm)</th><th>Rel. area</th></tr></thead><tbody>${rows.map(r => r.fail ? `<tr><td>${fmtNum(r.p0)}</td><td colspan="4" style="color:var(--danger,#dc2626)">${r.fail}</td></tr>` : `<tr><td>${fmtWithErr(r.tth, r.seT)}</td><td><b>${fmtWithErr(r.dsp, r.seD)}</b></td><td>${fmtWithErr(r.fwhm, r.seW)}</td><td>${Number.isFinite(r.D) ? `<b>${fmtWithErr(r.D, r.seDsize)}</b>` : 'narrower than the instrument'}</td><td>${(100 * r.area / Math.max(...rows.filter(q => !q.fail).map(q => q.area))).toFixed(0)}</td></tr>`).join('')}</tbody></table></div>
+    ${wh ? `<div class="fit-result"><b>Williamson–Hall</b><table><tr><td>Crystallite size</td><td><b>${fmtWithErr(wh.D, wh.seD)} nm</b></td></tr><tr><td>Microstrain ε</td><td><b>${fmtWithErr(wh.eps, wh.seEps)}</b></td></tr><tr><td>Line</td><td>β·cosθ = ${fmtNum(wh.f.values[0])} ${wh.f.values[1] < 0 ? '−' : '+'} ${fmtNum(Math.abs(wh.f.values[1]))}·4sinθ, R² = ${wh.f.r2.toFixed(4)}</td></tr></table></div>` : ''}
+    <div style="font-size:11px;color:var(--hint);margin-top:6px;">Each peak is fitted with a Gaussian in ±${win}° (${auto ? 'peaks found automatically' : 'your positions'}). d = λ/(2 sinθ) with λ = ${lam} Å; Scherrer D = Kλ/(β cosθ) with K = ${K} and β = √(FWHM² − ${inst}²) in radians (instrument broadening removed). Scherrer gives a lower bound when strain also broadens the peaks; Williamson–Hall (β cosθ against 4 sinθ, ≥ 3 peaks) separates size (intercept Kλ/D) from strain (slope ε).</div>`;
+  const ok = rows.filter(r => !r.fail);
+  xyToolPlot("xyToolPlot", [
+    { x: d.x, y: d.y, mode: "lines", name: sets[0].name, line: { color: "#334155", width: 1.2 } },
+    { x: ok.map(r => r.tth), y: ok.map(r => interpolate(d.x, d.y, r.tth)), mode: "markers+text", name: "Analysed peaks", text: ok.map(r => r.dsp.toFixed(3) + " Å"), textposition: "top center", textfont: { size: 10 }, marker: { size: 8, color: "#d62728", symbol: "triangle-down" } }
+  ], { title: { text: "Peaks analysed", font: { size: 15 } }, xaxis: xyAx("2θ (°)"), yaxis: xyAx(document.getElementById("xyYlabel")?.value || "Intensity", { range: [Math.min(...d.y), Math.max(...d.y) + 0.15 * (Math.max(...d.y) - Math.min(...d.y))] }), legend: { x: 0.99, xanchor: "right", y: 0.99, bgcolor: "rgba(255,255,255,0.85)", bordercolor: "#94a3b8", borderwidth: 1 } });
+  if (wh) {
+    const xs = good.map(r => 4 * Math.sin(r.th)), lo = Math.min(...xs), hi = Math.max(...xs);
+    xyToolPlot("xyToolPlot2", [
+      { x: xs, y: good.map(r => r.beta * Math.cos(r.th)), mode: "markers", name: "Peaks", marker: { size: 9, color: "#1f77b4" } },
+      { x: [0, hi * 1.05], y: [wh.f.predict(0), wh.f.predict(hi * 1.05)], mode: "lines", name: "Linear fit", line: { color: "#d62728", dash: "dash" } }
+    ], { title: { text: "Williamson–Hall plot", font: { size: 15 } }, height: 340, xaxis: xyAx("4 sinθ", { rangemode: "tozero" }), yaxis: xyAx("β cosθ (rad)") });
+  }
+  lastXYTool = { kind: "XRD", csv: `wavelength_A,${lam}\nK,${K}\ninstrument_fwhm_deg,${inst}\n\ntwo_theta,se,d_A,se_d,fwhm_deg,se_fwhm,scherrer_nm,se_nm\n` + ok.map(r => [r.tth, r.seT, r.dsp, r.seD, r.fwhm, r.seW, r.D, r.seDsize].join(",")).join("\n") + (wh ? `\n\nwilliamson_hall_size_nm,${wh.D}\nse,${wh.seD}\nstrain,${wh.eps}\nse,${wh.seEps}` : "") + "\n" };
+}
+
+/* ---------- Stern–Volmer ---------- */
+function toolSternVolmer(sets) {
+  const d = sortedXY(sets[0]);
+  const zero = d.x.map((v, i) => i).filter(i => d.x[i] === 0);
+  if (!zero.length) { alert("Include the unquenched sample: a point at quencher concentration 0 (it gives F₀)."); return; }
+  const F0 = zero.reduce((a, i) => a + d.y[i], 0) / zero.length;
+  const pts = d.x.map((q, i) => ({ q, r: F0 / d.y[i] })).filter(p => Number.isFinite(p.r));
+  const fit = fitModel(pts.map(p => p.q), pts.map(p => p.r), 'linear', 1, null);
+  if (!fit) { alert("At least 3 points are needed."); return; }
+  const quad = fitModel(pts.map(p => p.q), pts.map(p => p.r), 'poly', 2, null);
+  let curv = null;
+  if (quad && quad.n - quad.k > 0 && quad.ssRes > 0) {
+    const F = (fit.ssRes - quad.ssRes) / (quad.ssRes / (quad.n - quad.k)), p = fUpperP(Math.max(0, F), 1, quad.n - quad.k);
+    curv = { p, up: quad.values[2] > 0 };
+  }
+  const tau = xyNumOr("xySvTau", NaN);   // ns
+  const Ksv = fit.values[1], se = fit.errors[1];
+  const qn = document.getElementById("xyXlabel")?.value || "[Q]";
+  xyToolShow("Stern–Volmer quenching");
+  document.getElementById("xyToolBox").innerHTML = `<div class="fit-result"><b>Stern–Volmer — ${xyEsc(sets[0].name)}</b><table>
+    <tr><td>K<sub>SV</sub> (slope)</td><td><b>${fmtWithErr(Ksv, se)}</b> per unit of ${xyEsc(qn)}</td></tr>
+    <tr><td>Intercept (ideal 1)</td><td>${fmtWithErr(fit.values[0], fit.errors[0])}</td></tr>
+    <tr><td>F₀</td><td>${fmtNum(F0)} (mean of ${zero.length} point${zero.length > 1 ? 's' : ''} at [Q] = 0)</td></tr>
+    <tr><td>R²</td><td>${fit.r2.toFixed(5)}</td></tr>
+    ${Number.isFinite(tau) && tau > 0 ? `<tr><td>k<sub>q</sub> = K<sub>SV</sub>/τ₀</td><td><b>${fmtWithErr(Ksv / (tau * 1e-9), se / (tau * 1e-9))}</b> per (unit of [Q] · s)${Ksv / (tau * 1e-9) > 2e10 ? ' — above the diffusion limit (~10¹⁰ M⁻¹ s⁻¹ in water): static quenching likely contributes' : ''}</td></tr>` : ''}
+    ${curv ? `<tr><td>Curvature (quadratic vs linear)</td><td>${fmtP(curv.p)}${curv.p < 0.05 ? (curv.up ? ' — upward curvature: combined static and dynamic quenching' : ' — downward curvature: only part of the fluorophores are accessible (consider a modified Stern–Volmer plot)') : ' — linear, consistent with one quenching mechanism'}</td></tr>` : ''}</table>
+    <div style="font-size:11px;color:var(--hint);margin-top:4px;">F₀/F = 1 + K<sub>SV</sub>[Q]. For [Q] in M, K<sub>SV</sub> is in M⁻¹; with the unquenched lifetime τ₀ (ns) the bimolecular quenching constant k<sub>q</sub> follows. Lifetime measurements (τ₀/τ) distinguish dynamic from static quenching.</div></div>`;
+  const lo = 0, hi = Math.max(...pts.map(p => p.q));
+  xyToolPlot("xyToolPlot", [
+    { x: pts.map(p => p.q), y: pts.map(p => p.r), mode: "markers", name: "F₀/F", marker: { size: 9, color: "#1f77b4" } },
+    { x: [lo, hi], y: [fit.predict(lo), fit.predict(hi)], mode: "lines", name: `K<sub>SV</sub> = ${fmtNum(Ksv)}`, line: { color: "#d62728", dash: "dash" } }
+  ], { title: { text: "Stern–Volmer plot", font: { size: 15 } }, xaxis: xyAx(qn), yaxis: xyAx("F₀ / F") });
+  lastXYTool = { kind: "SternVolmer", csv: `F0,${F0}\nKsv,${Ksv}\nse,${se}\nintercept,${fit.values[0]}\nr2,${fit.r2}\n` + (Number.isFinite(tau) && tau > 0 ? `kq,${Ksv / (tau * 1e-9)}\n` : "") + "\nQ,F0_over_F\n" + pts.map(p => `${p.q},${p.r}`).join("\n") + "\n" };
 }
 
 </script>
@@ -8854,8 +10023,16 @@ function loadRamanMapFile(e) {
   const file = e.target.files && e.target.files[0]; e.target.value = "";
   if (!file) return;
   const r = new FileReader();
+  const wdf = /\.wdf$/i.test(file.name);
   r.onload = () => {
-    const pixels = parseRamanMap(String(r.result));
+    let pixels;
+    if (wdf) {
+      try {
+        const w = parseWdf(r.result);
+        pixels = w.spectra.filter(sp => sp.pos).map(sp => { const a = ascendingXY(sp.x, sp.y); return { x: sp.pos.x, y: sp.pos.y, wave: a.x, raw: a.y }; });
+        if (pixels.length < 2) { alert("This .wdf file holds no map positions (it is a single spectrum or a series). Load it under ① Data Input instead."); return; }
+      } catch (err) { alert("Could not read the .wdf file: " + (err.message || err)); return; }
+    } else pixels = parseRamanMap(stripProvenance(String(r.result)));
     if (!pixels) { alert("This file does not look like a map export: expected four columns (X, Y, Raman shift, intensity) or a table of x, y and intensities under a row of Raman shifts."); return; }
     const xs = [...new Set(pixels.map(p => p.x))].sort((a, b) => a - b), ys = [...new Set(pixels.map(p => p.y))].sort((a, b) => a - b);
     rtMap = { name: file.name, xs, ys, pixels, processed: null };
@@ -8863,7 +10040,7 @@ function loadRamanMapFile(e) {
     rxTrack("raman-map-load");
     runRamanMap();
   };
-  r.readAsText(file);
+  if (wdf) r.readAsArrayBuffer(file); else r.readAsText(file);
 }
 
 function runRamanMap() {
@@ -9802,7 +10979,7 @@ document.addEventListener('DOMContentLoaded', initWorkspaceLayout);
       veil.innerHTML =
         '<div class="drop-veil-card">' +
         '<strong>Drop to load spectra</strong>' +
-        '<span>.txt .csv .dat .asc .spc .dpt .jdx .tsv · XY mode also .xlsx .xls .ods</span>' +
+        '<span>.txt .csv .dat .asc .spc .dpt .jdx .tsv · Renishaw .wdf · Bruker OPUS · XY mode also .xlsx .xls .ods</span>' +
         '</div>';
       document.body.appendChild(veil);
     }
@@ -10212,6 +11389,242 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCitatio
 
 </script>
 <script>
+/* js/ui/palettes.js */
+/* ═══════════════════════════════════════════════════════════
+   COLOUR PALETTES — one-click trace colours for both modes.
+   Colour-blind-safe sets (Okabe & Ito 2008; Tol 2021) and journal-style
+   sets (the ggsci NPG / AAAS / Lancet colour lists). The choice is kept in
+   this browser and applies to files loaded afterwards as well.
+═══════════════════════════════════════════════════════════ */
+
+const RX_PALETTES = {
+  default: { name: "Default (Tableau 10 + black/grey)", colors: GROUP_COLORS.slice() },
+  okabe: { name: "Okabe–Ito (colour-blind safe)", colors: ["#0072B2", "#D55E00", "#009E73", "#E69F00", "#56B4E9", "#CC79A7", "#000000", "#F0E442"] },
+  tolbright: { name: "Tol bright (colour-blind safe)", colors: ["#4477AA", "#EE6677", "#228833", "#CCBB44", "#66CCEE", "#AA3377", "#BBBBBB"] },
+  tolmuted: { name: "Tol muted (colour-blind safe)", colors: ["#332288", "#88CCEE", "#44AA99", "#117733", "#999933", "#DDCC77", "#CC6677", "#882255", "#AA4499"] },
+  viridis: { name: "Viridis (ordered series, e.g. concentration)", colors: ["#440154", "#472F7D", "#39568C", "#2A788E", "#1F988B", "#35B779", "#7AD151", "#C2DF23"] },
+  grey: { name: "Greyscale (print)", colors: ["#000000", "#4D4D4D", "#808080", "#A6A6A6"] },
+  npg: { name: "NPG-style (Nature journals)", colors: ["#E64B35", "#4DBBD5", "#00A087", "#3C5488", "#F39B7F", "#8491B4", "#91D1C2", "#DC0000", "#7E6148", "#B09C85"] },
+  aaas: { name: "AAAS-style (Science)", colors: ["#3B4992", "#EE0000", "#008B45", "#631879", "#008280", "#BB0021", "#5F559B", "#A20056", "#808180", "#1B1919"] },
+  lancet: { name: "Lancet-style", colors: ["#00468B", "#ED0000", "#42B540", "#0099B4", "#925E9F", "#FDAF91", "#AD002A", "#ADB6B6", "#1B1919"] }
+};
+const PALETTE_KEY = "rnspx_palette";
+
+function currentPalette() { try { return localStorage.getItem(PALETTE_KEY) || "default"; } catch (e) { return "default"; } }
+
+function paletteSwatches(key) {
+  return RX_PALETTES[key].colors.map(c => `<span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:${c};margin-right:2px;vertical-align:middle"></span>`).join("");
+}
+
+// recolour = also give the loaded files the new colours and replot
+function applyPalette(key, recolour) {
+  if (!RX_PALETTES[key]) key = "default";
+  const pal = RX_PALETTES[key].colors;
+  GROUP_COLORS.length = 0; pal.forEach(c => GROUP_COLORS.push(c));
+  try { if (key === "default") localStorage.removeItem(PALETTE_KEY); else localStorage.setItem(PALETTE_KEY, key); } catch (e) {}
+  document.querySelectorAll(".paletteSel").forEach(sel => { sel.value = key; });
+  document.querySelectorAll(".paletteSwatch").forEach(el => { el.innerHTML = paletteSwatches(key); });
+  if (!recolour) return;
+  const low = c => String(c).toLowerCase();
+  // Raman: the colour box on every file card, in card order
+  document.querySelectorAll('#spectrumControls input[type=color][id^="color"]').forEach((el, k) => { el.value = low(pal[k % pal.length]); });
+  // XY: uploaded datasets and pasted datasets
+  if (typeof xyFiles !== "undefined") Object.keys(xyFiles).map(Number).sort((a, b) => a - b).forEach((k, i) => {
+    const f = xyFiles[k]; if (!f) return; f.color = low(pal[i % pal.length]);
+    const el = document.getElementById("xyFileColor" + k); if (el) el.value = f.color;
+  });
+  document.querySelectorAll('input[type=color][id^="xyColor"]').forEach(el => { const n = parseInt(el.id.slice(7)) || 1; el.value = low(pal[(n - 1) % pal.length]); });
+  const rw = document.getElementById("plot-wrapper"), xw = document.getElementById("xy-plot-wrapper");
+  if (rw && rw.data && rw.data.length && typeof plotSpectrum === "function") plotSpectrum();
+  if (xw && xw.data && xw.data.length && typeof plotXY === "function") plotXY();
+  rxTrack && rxTrack("palette-" + key);
+}
+
+function paletteSelectHtml(id) {
+  return `<select id="${id}" class="paletteSel" onchange="applyPalette(this.value, true)">` +
+    Object.keys(RX_PALETTES).map(k => `<option value="${k}"${k === "default" ? " selected" : ""}>${RX_PALETTES[k].name}</option>`).join("") + `</select>`;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  ["paletteSlot", "xyPaletteSlot"].forEach(slot => {
+    const el = document.getElementById(slot); if (!el) return;
+    el.innerHTML = `<label>Colour palette</label>${paletteSelectHtml(slot === "paletteSlot" ? "paletteSel" : "xyPaletteSel")}<div class="paletteSwatch" style="margin-top:4px"></div>`;
+  });
+  applyPalette(currentPalette(), false);
+});
+
+</script>
+<script>
+/* js/ui/tour.js */
+/* ═══════════════════════════════════════════════════════════
+   FIRST-USE TOUR AND SAMPLE DATA
+   • rxLoadSample(mode): small synthetic datasets made in the browser
+     (deterministic, so everyone sees the same numbers; works offline and in
+     the standalone file).
+   • rxStartTour(mode): a step-by-step spotlight over the main panels.
+═══════════════════════════════════════════════════════════ */
+
+function rxRand(seed) {   // mulberry32
+  return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function rxGauss(r) { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+function sampleRamanFiles() {
+  const bands = [[621, 7, 70], [1004, 5, 300], [1032, 6, 90], [1128, 9, 70], [1250, 18, 120], [1340, 12, 160], [1450, 13, 220], [1655, 16, 260]];
+  const out = [], r = rxRand(20261228);
+  ["Control", "Treated"].forEach((grp, gi) => {
+    for (let k = 1; k <= 3; k++) {
+      let txt = "Raman shift (cm-1)\tIntensity (counts)\n";
+      for (let x = 400; x <= 1800; x++) {
+        let y = 300 + 0.12 * (x - 400) + 380 * Math.exp(-(x - 400) / 520);
+        bands.forEach(([c, w, h]) => {
+          let hh = h;
+          if (gi === 1 && c === 1340) hh *= 1.7;
+          if (gi === 1 && c === 1655) hh *= 0.65;
+          y += hh * (0.92 + 0.04 * k) * Math.exp(-((x - c) ** 2) / (2 * w * w));
+        });
+        y += 6 * rxGauss(r);
+        if (gi === 1 && k === 2 && x === 1200) y += 900;   // one cosmic-ray spike to remove
+        txt += `${x}\t${y.toFixed(2)}\n`;
+      }
+      out.push(new File([txt], `${grp}_${k}.txt`, { type: "text/plain" }));
+    }
+  });
+  return out;
+}
+
+function sampleXYFiles() {
+  const r = rxRand(7), xs = [0, 0.5, 1, 2, 5, 10, 20, 50, 100];
+  const mk = (name, K, Bmax, label) => {
+    let t = `Concentration (µM),${label},SD\n`;
+    xs.forEach(x => { const y = Bmax * x / (K + x) + 1.5 * rxGauss(r); t += `${x},${y.toFixed(3)},2\n`; });
+    return new File([t], name, { type: "text/csv" });
+  };
+  return [mk("Binding_25C.csv", 5, 100, "Response 25 °C"), mk("Binding_37C.csv", 12, 100, "Response 37 °C")];
+}
+
+function rxLoadSample(mode) {
+  mode = mode || (currentMode === "xy" ? "xy" : "ocean");
+  if (mode === "xy") {
+    if (currentMode !== "xy") setMode("xy");
+    if (typeof setXYTab === "function") setXYTab("file");
+    readXYFiles({ target: { files: sampleXYFiles(), value: "" } }).then(() => {
+      const m = document.getElementById("fitModel");
+      if (m) { m.value = "langmuir"; m.dispatchEvent(new Event("change", { bubbles: true })); }
+      const fa = document.getElementById("fitAll"); if (fa) fa.checked = true;
+      plotXY();
+      rxNotify("Sample data: two binding curves (K = 5 and 12 µM) with error bars, fitted with a Langmuir model. Try ⚖ Compare models or the global fit with shared Bmax.");
+    });
+  } else {
+    if (currentMode === "xy") setMode("ocean");
+    const files = sampleRamanFiles(), before = Object.keys(oceanFileNames).length;
+    addFiles({ target: { files, value: "" } });
+    let tries = 0;
+    const wait = setInterval(() => {
+      const names = Object.entries(oceanFileNames);
+      if (names.length >= before + files.length || ++tries > 40) {
+        clearInterval(wait);
+        names.forEach(([idx, nm]) => { const g = document.getElementById("group" + idx); if (g && /^(Control|Treated)_\d\.txt$/.test(nm)) g.value = nm.split("_")[0]; });
+        plotSpectrum();
+        rxNotify("Sample data: 3 Control and 3 Treated synthetic tissue-like spectra (fluorescence background, noise, one cosmic spike). Try despiking, baseline, averaging by group and the Analysis tools.");
+      }
+    }, 100);
+  }
+  rxTrack && rxTrack("sample-" + mode);
+}
+
+/* ---------- the tour ---------- */
+const RX_TOUR = {
+  ocean: [
+    ["#oceanSecData", "① Data input", "Add spectra here: text exports from any instrument, SPC, JCAMP-DX, and binary Renishaw .wdf or Bruker OPUS files. Give each file a label and a group (e.g. Control / Treated)."],
+    ["#oceanSecProcess", "② Processing", "Despiking, baseline removal (ALS, polynomial, rubber-band …), smoothing, normalisation and derivatives, applied in this order. Every ⓘ opens the Methods guide for that step."],
+    ["#oceanSecAverage", "③ Averaging", "Show each spectrum, or the mean ± SD / SEM of every group, stacked or overlaid."],
+    ["#oceanSecStyle", "④ Style & export", "Fonts, axis titles, journal size presets and colour palettes (including colour-blind-safe ones)."],
+    ["#oceanSecAnalysis", "Analysis", "Peak tables, PCA, clustering, statistics, band tracking, unmixing, SERS enhancement factor and mapping."],
+    ["#oceanControlPanel .rx-menu", "Export", "Download the figure (PNG/TIFF/SVG at any DPI), the plotted data, every processing stage, or all files at once as a .zip."],
+    ["#rxDefaultsBtn", "Undo, defaults & recipes", "Ctrl+Z undoes any setting. ⟲ Default settings resets everything; 📋 Recipes saves a set of settings under a name."],
+    [".rx-file-menu", "File menu", "Projects, the Methods text, PDF/Word reports, a link that shares your settings, and this tour."]
+  ],
+  xy: [
+    ["#xySecData", "① Data", "Upload CSV/TXT/Excel files (wide tables become one dataset per column) or paste values. Error columns are drawn and used to weight fits."],
+    ["#xySecProcess", "② Processing", "Unit conversions (nm ↔ eV, absorbance ↔ transmittance, Kubelka–Munk), smoothing, derivatives and normalisation."],
+    ["#xySecFit", "③ Fitting", "Linear to custom equations, with confidence and prediction bands, residuals, model comparison (AICc, F-test) and global fits with shared parameters."],
+    ["#xySecTools", "⑦ Tools", "Unknowns from a calibration curve with confidence intervals, standard addition, area under the curve, Tauc band gap, XRD (Scherrer, Williamson–Hall) and Stern–Volmer."],
+    ["#xySecStyle", "Style & export", "Fonts, axes, journal size presets and colour palettes."],
+    [".rx-file-menu", "File menu", "Projects, Methods text, reports, a settings link to share, the .zip export of all datasets and this tour."]
+  ]
+};
+let rxTourState = null;
+
+function rxStartTour(mode) {
+  mode = mode || (currentMode === "xy" ? "xy" : "ocean");
+  if ((currentMode === "xy" ? "xy" : "ocean") !== mode) setMode(mode);
+  document.querySelectorAll("details.rx-menu[open]").forEach(d => d.removeAttribute("open"));
+  rxEndTour();
+  const steps = RX_TOUR[mode].filter(s => { const el = document.querySelector(s[0]); return el && el.getClientRects().length; });
+  if (!steps.length) return;
+  const spot = document.createElement("div"); spot.id = "rxTourSpot";
+  spot.style.cssText = "position:fixed;z-index:9998;border-radius:10px;box-shadow:0 0 0 9999px rgba(15,23,42,.55);outline:3px solid #60a5fa;pointer-events:none;transition:all .25s ease";
+  const card = document.createElement("div"); card.id = "rxTourCard"; card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  card.style.cssText = "position:fixed;z-index:9999;width:min(340px,calc(100vw - 24px));background:var(--card,#fff);color:var(--text,#0f172a);border:1px solid var(--border,#e2e8f0);border-radius:12px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.25);font-size:13.5px;line-height:1.5";
+  document.body.append(spot, card);
+  rxTourState = { steps, i: 0, mode, onMove: () => rxTourPlace() };
+  window.addEventListener("resize", rxTourState.onMove); window.addEventListener("scroll", rxTourState.onMove, true);
+  document.addEventListener("keydown", rxTourKey);
+  rxTourShow(0);
+  rxTrack && rxTrack("tour-" + mode);
+}
+
+function rxTourKey(e) {
+  if (!rxTourState) return;
+  if (e.key === "Escape") rxEndTour();
+  else if (e.key === "ArrowRight") rxTourShow(rxTourState.i + 1);
+  else if (e.key === "ArrowLeft") rxTourShow(rxTourState.i - 1);
+}
+
+function rxTourShow(i) {
+  const T = rxTourState; if (!T) return;
+  if (i >= T.steps.length) { rxEndTour(); return; }
+  T.i = Math.max(0, i);
+  const [sel, title, text] = T.steps[T.i], el = document.querySelector(sel);
+  if (el) el.scrollIntoView({ block: "nearest", behavior: "auto" });
+  const last = T.i === T.steps.length - 1, empty = T.mode === "xy" ? !Object.keys(xyFiles || {}).length : !spectra.some(s => s);
+  document.getElementById("rxTourCard").innerHTML =
+    `<div style="font-size:11px;color:var(--hint,#64748b);margin-bottom:2px">Step ${T.i + 1} of ${T.steps.length}</div>` +
+    `<div style="font-weight:700;font-size:15px;margin-bottom:4px">${title}</div><div>${text}</div>` +
+    `<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap">` +
+    (last && empty ? `<button class="btn btn-green btn-sm" onclick="rxEndTour();rxLoadSample('${T.mode}')">🧪 Load sample data</button>` : "") +
+    `<button class="btn btn-outline btn-sm" onclick="rxEndTour()">${last ? "Close" : "Skip"}</button>` +
+    (T.i ? `<button class="btn btn-secondary btn-sm" onclick="rxTourShow(${T.i - 1})">← Back</button>` : "") +
+    (last ? "" : `<button class="btn btn-primary btn-sm" onclick="rxTourShow(${T.i + 1})">Next →</button>`) + `</div>`;
+  rxTourPlace();
+}
+
+function rxTourPlace() {
+  const T = rxTourState; if (!T) return;
+  const el = document.querySelector(T.steps[T.i][0]), spot = document.getElementById("rxTourSpot"), card = document.getElementById("rxTourCard");
+  if (!el || !spot || !card) return;
+  const r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, pad = 6;
+  const top = Math.max(4, r.top - pad), bottom = Math.min(vh - 4, r.top + Math.min(r.height, vh * 0.6) + pad);
+  Object.assign(spot.style, { left: (r.left - pad) + "px", top: top + "px", width: (r.width + 2 * pad) + "px", height: Math.max(24, bottom - top) + "px" });
+  const cw = card.offsetWidth, ch = card.offsetHeight;
+  let x = r.right + 14, y = top;
+  if (x + cw > vw - 8) x = r.left - cw - 14;                        // left of it
+  if (x < 8) { x = Math.min(Math.max(8, r.left), vw - cw - 8); y = bottom + 12; if (y + ch > vh - 8) y = Math.max(8, top - ch - 12); }
+  card.style.left = x + "px"; card.style.top = Math.min(Math.max(8, y), vh - ch - 8) + "px";
+}
+
+function rxEndTour() {
+  const T = rxTourState;
+  if (T) { window.removeEventListener("resize", T.onMove); window.removeEventListener("scroll", T.onMove, true); }
+  document.removeEventListener("keydown", rxTourKey);
+  ["rxTourSpot", "rxTourCard"].forEach(id => document.getElementById(id)?.remove());
+  rxTourState = null;
+  try { localStorage.setItem("rnspx_tour_seen", "1"); } catch (e) {}
+}
+
+</script>
+<script>
 /* js/ui/resultTabs.js */
 /* ═══════════════════════════════════════════════════════════
    RESULT TABS AND DROP-DOWN MENUS
@@ -10229,7 +11642,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCitatio
 
   var TABS = {
     ocean: { bar: 'oceanResultTabs', items: [['peakTableSection', '🔬 Peaks'], ['idSection', '🧬 Identify'], ['rtSection', '📊 Analysis'], ['oceanComparisonSection', '⇄ Compare']] },
-    xy:    { bar: 'xyResultTabs',    items: [['xyDipSection', '◎ Resonance'], ['xyKinSection', '⏱ Kinetics'], ['xyComparisonSection', '⇄ Compare']] }
+    xy:    { bar: 'xyResultTabs',    items: [['xyDipSection', '◎ Resonance'], ['xyKinSection', '⏱ Kinetics'], ['xyToolSection', '🧮 Tools'], ['xyComparisonSection', '⇄ Compare']] }
   };
   var active = { ocean: null, xy: null };
 
@@ -10572,6 +11985,16 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCitatio
     rxTrack('restore-defaults');
   }
   window.rxRestoreDefaults = restoreDefaults;
+  // settings of a mode that differ from their defaults (for export headers and share links)
+  window.rxSettingsDiff = function (mode) {
+    var out = {};
+    modeRoot(mode).querySelectorAll('input[id], select[id], textarea[id]').forEach(function (el) {
+      if (!tracked(el) || DATA_ID.test(el.id) || el.type === 'hidden' || el.closest('#spectrumControls, #xyFileCards, #extraXYDatasets, .annot-toolbar')) return;
+      var d = defaultOf(el), now = val(el);
+      if (d !== now) out[el.id] = now;
+    });
+    return out;
+  };
 
   // ── Recipes: named sets of settings for one workspace (Raman or XY) ──
   // Only processing / analysis / style settings are stored — never data,
@@ -10693,7 +12116,61 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCitatio
     }
     // start recording once the saved session has been restored
     setTimeout(function () { last = snapshot(); ready = true; updateButtons(); }, 300);
+    // a shared settings link (#s=…) is applied after that, as one undoable step
+    if (/^#s=/.test(location.hash)) setTimeout(function () { applyShareHash(location.hash.slice(3)); }, 600);
   });
+  window.addEventListener('hashchange', function () { if (/^#s=/.test(location.hash)) applyShareHash(location.hash.slice(3)); });
+
+  /* ---------- settings in a shareable link ----------
+     Only the settings that differ from the defaults are sent, compressed
+     (deflate) and base64url-encoded in the part after "#", which browsers do
+     not send to any server. Data files are never part of the link. */
+  function b64url(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64url(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; var s = atob(t), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+  function pipe(bytes, Stream, fmt) { return new Response(new Blob([bytes]).stream().pipeThrough(new Stream(fmt))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  function encodeShare(obj) {
+    var raw = new TextEncoder().encode(JSON.stringify(obj));
+    if (typeof CompressionStream === 'undefined') return Promise.resolve('j' + b64url(raw));
+    return pipe(raw, CompressionStream, 'deflate-raw').then(function (z) { return 'z' + b64url(z); }, function () { return 'j' + b64url(raw); });
+  }
+  function decodeShare(code) {
+    var kind = code.charAt(0), bytes = unb64url(code.slice(1));
+    var p = kind === 'z' ? pipe(bytes, DecompressionStream, 'deflate-raw') : Promise.resolve(bytes);
+    return p.then(function (b) { return JSON.parse(new TextDecoder().decode(b)); });
+  }
+  window.rxShareLink = function () {
+    var mode = currentMode === 'xy' ? 'xy' : 'ocean';
+    var diff = window.rxSettingsDiff(mode);
+    encodeShare({ v: 1, m: mode, s: diff }).then(function (code) {
+      var url = location.href.replace(/#.*$/, '') + '#s=' + code;
+      var n = Object.keys(diff).length;
+      var done = function () { rxNotify('🔗 Link copied: it opens RNSpectraX in ' + modeName(mode) + ' mode with your ' + n + ' changed setting' + (n === 1 ? '' : 's') + '. Data files are not included.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { prompt('Copy this link:', url); });
+      else prompt('Copy this link:', url);
+      window.rxLastShareLink = url;
+      rxTrack('share-link');
+    });
+  };
+  function applyShareHash(code) {
+    decodeShare(code).then(function (o) {
+      if (!o || !o.s || (o.m !== 'xy' && o.m !== 'ocean')) throw new Error('bad link');
+      commit();
+      if ((currentMode === 'xy' ? 'xy' : 'ocean') !== o.m && typeof setMode === 'function') setMode(o.m);
+      var changes = {};
+      // settings of the shared mode: the link's values, everything else back to its default
+      modeRoot(o.m).querySelectorAll('input[id], select[id], textarea[id]').forEach(function (el) {
+        if (!tracked(el) || DATA_ID.test(el.id) || el.type === 'hidden' || el.closest('#spectrumControls, #xyFileCards, #extraXYDatasets, .annot-toolbar')) return;
+        var want = Object.prototype.hasOwnProperty.call(o.s, el.id) ? o.s[el.id] : defaultOf(el);
+        if (val(el) !== want) changes[el.id] = { from: val(el), to: want };
+      });
+      var n = Object.keys(changes).length;
+      if (n) { applySettings(changes, 'to'); push({ kind: 'settings', changes: changes, label: 'Shared link settings' }); }
+      history.replaceState(null, '', location.href.replace(/#.*$/, ''));
+      rxNotify('🔗 Settings from the shared link applied (' + Object.keys(o.s).length + ' changed from defaults). Load your data to use them; Ctrl+Z undoes it.');
+      rxTrack('share-link-open');
+    }).catch(function () { rxNotify('This settings link could not be read (it may be cut short).'); });
+  }
+  window.rxApplyShareHash = applyShareHash;
 })();
 
 </script>
@@ -10712,7 +12189,8 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCitatio
     [/^Despiking/, 'despike'], [/^Baseline Correction/, 'baseline'], [/^Smoothing/, 'smoothing'],
     [/^Normalization/, 'normalisation'], [/^Calibration, Regions/, 'calibration'],
     [/^③ Averaging/, 'averaging'], [/^🧬 Identify/, 'identify'], [/^🔬 Analysis/, 'peakfit'],
-    [/^③ Curve Fitting/, 'xyfit'], [/^⑤ Resonance/, 'resonance'], [/^⑥ Binding Kinetics/, 'kinetics']
+    [/^③ Curve Fitting/, 'xyfit'], [/^⑤ Resonance/, 'resonance'], [/^⑥ Binding Kinetics/, 'kinetics'],
+    [/^⑦ Calibration/, 'calib'], [/^Units, Transforms/, 'xytools']
   ];
   window.rxGuideUrl = function (anchor) { return (window.RNSX_GUIDE_URL || GUIDE) + (anchor ? '#' + anchor : ''); };
   // Every guide link opens the same named tab, so the app is never left and
@@ -10745,6 +12223,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCitatio
       var to = { peakfit: 'peakfit', ratio: 'ratio', pca: 'pca', diff: 'difference', outlier: 'outliers', hca: 'hca', unmix: 'unmix', track: 'track', ef: 'ef', map: 'map' }[tool.value];
       if (link && to) link.href = rxGuideUrl(to);
     });
+    // the XY Tools selector likewise
+    var xt = document.getElementById('xyToolSel');
+    if (xt) xt.addEventListener('change', function () {
+      var link = document.querySelector('#xySecTools .rx-guide-link');
+      if (link) link.href = rxGuideUrl(xt.value === 'unknown' || xt.value === 'stdadd' ? 'calib' : 'xytools');
+    });
   });
 })();
 
@@ -10762,7 +12246,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCitatio
 (function () {
   'use strict';
   var SOURCES = [['plot-wrapper', 'Raman / spectral plot'], ['xy-plot-wrapper', 'XY plot'], ['rtPlot', 'Analysis result'], ['rtPlot2', 'Analysis result (second plot)'],
-    ['idPlot', 'Identify overlay'], ['xyDipPlot', 'Resonance calibration'], ['xyKinPlot', 'Sensorgrams'], ['xyKinPlot2', 'kobs vs concentration']];
+    ['idPlot', 'Identify overlay'], ['xyDipPlot', 'Resonance calibration'], ['xyKinPlot', 'Sensorgrams'], ['xyKinPlot2', 'kobs vs concentration'], ['xyToolPlot', 'XY tool result'], ['xyToolPlot2', 'XY tool result (second plot)']];
   var order = [];   // chosen source ids, in panel order
 
   function available() { return SOURCES.filter(function (s) { var el = document.getElementById(s[0]); return el && el.data && el.data.length; }); }
@@ -10880,7 +12364,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCitatio
 
   var SECTIONS = {
     ocean: ['peakTableSection', 'idSection', 'rtSection', 'oceanComparisonSection'],
-    xy: ['fitResultBox', 'xyDipSection', 'xyKinSection', 'xyComparisonSection']
+    xy: ['fitResultBox', 'fitCompareBox', 'xyDipSection', 'xyKinSection', 'xyToolSection', 'xyComparisonSection']
   };
 
   function cellText(td) {
@@ -10914,7 +12398,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCitatio
       var id = SECTIONS[mode][s], el = document.getElementById(id);
       if (!el || el.style.display === 'none' || !el.innerText.trim()) continue;
       var h = el.querySelector('h3');
-      var title = h ? h.innerText.replace(/[▼▲]/g, '').trim() : (id === 'fitResultBox' ? 'Curve fit' : '');
+      var title = h ? h.innerText.replace(/[▼▲]/g, '').trim() : (id === 'fitResultBox' ? 'Curve fit' : id === 'fitCompareBox' ? 'Model comparison' : '');
       blocks.push({ type: 'heading', text: title });
       var seen = new Set();
       var nodes = el.querySelectorAll('.fit-result, #idSummary, #rtBody > div:not(.fit-result):not([style*="overflow"]), table, .js-plotly-plot');
@@ -10933,7 +12417,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeCitatio
           seen.add(n);
         } else if (n.querySelector('table')) {
           // a fit box: its own lines, then its table
-          var lead = [...n.childNodes].filter(function (c) { return c.nodeName !== 'TABLE'; }).map(function (c) { return (c.innerText || c.textContent || '').trim(); }).filter(Boolean).join(' — ');
+          var lead = [...n.childNodes].filter(function (c) { return c.nodeName !== 'TABLE' && !(c.nodeType === 1 && (c.classList.contains('js-plotly-plot') || c.querySelector('.js-plotly-plot, table'))); }).map(function (c) { return (c.innerText || c.textContent || '').trim(); }).filter(Boolean).join(' — ');
           if (lead) blocks.push({ type: 'text', text: lead });
         } else { var t = n.innerText.trim(); if (t) blocks.push({ type: 'text', text: t }); seen.add(n); }
       }

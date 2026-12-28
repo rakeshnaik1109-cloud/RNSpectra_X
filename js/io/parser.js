@@ -193,8 +193,16 @@ function parseXYFile(text) {
 
 // Split delimited text into rows of cells, keeping empty cells so that
 // columns stay aligned (an empty "Mode/Unit-->" row must not shift columns).
+// "# …" lines that RNSpectraX writes at the top of its own CSV exports
+function stripProvenance(text) {
+  if (!/^\uFEFF?# (RNSpectraX|Label:)/.test(text)) return text;
+  const lines = text.split(/\r\n|\r|\n/); let i = 0;
+  while (i < lines.length && /^\uFEFF?#/.test(lines[i])) i++;
+  return lines.slice(i).join("\n");
+}
+
 function textToRows(text) {
-  const lines = text.split(/\r\n|\r|\n/);
+  const lines = stripProvenance(text).split(/\r\n|\r|\n/);
   const sample = lines.slice(0, 50).join("\n");
   // Tab first; then semicolon, which (unlike a comma) never appears inside a
   // number, so "175,204;-172,47" is read as decimal-comma data; then comma;

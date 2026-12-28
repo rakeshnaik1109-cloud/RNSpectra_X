@@ -81,8 +81,17 @@ function errorBarStride(n) {
 
 // The XY processing pipeline for each dataset (smoothing, then normalisation),
 // shared by the plot and the resonance analysis so both see the same data.
-function processXYDatasets(raw) {
-  return raw.map(ds => ({ ...ds, y: xyNormalize(xySmooth(ds.y), ds.x) }));
+// Order: unit transforms → smoothing → derivative → normalisation.
+// Error columns are dropped when a transform or derivative changes Y (or X).
+function processXYDatasets(raw, noSmooth) {
+  return raw.map(ds => {
+    if (!(typeof xyPipelineActive === 'function' && xyPipelineActive()))
+      return { ...ds, y: xyNormalize(noSmooth ? [...ds.y] : xySmooth(ds.y), ds.x) };
+    const t = xyTransformXY(ds.x, ds.y);
+    const deriv = (parseInt(document.getElementById("xyDeriv")?.value) || 0) > 0;
+    const y = xyNormalize(xyDerivative(t.x, noSmooth ? [...t.y] : xySmooth(t.y)), t.x);
+    return { ...ds, x: t.x, y, ey: (t.changedY || deriv) ? null : ds.ey, ex: t.changedX ? null : ds.ex };
+  });
 }
 
 // Normalisation chosen in the XY panel, then the optional "Scale to" factor
@@ -123,7 +132,7 @@ function plotXY() {
   // averaged from the processed columns (the same order as Raman mode).
   const processed = processXYDatasets(raw);
   // the same pipeline without smoothing, for the optional "original" overlay
-  const unsmoothed = showOriginal ? raw.map(ds => ({ ...ds, y: xyNormalize([...ds.y], ds.x) })) : null;
+  const unsmoothed = showOriginal ? processXYDatasets(raw, true) : null;
   const tab = document.querySelector('.xy-tab.active')?.id;
   const groupMode = tab === 'tabFile' && document.getElementById("xyGroupMode")?.value === 'groups';
   const errKind = document.getElementById("xyGroupErr")?.value || 'sd';
@@ -140,6 +149,14 @@ function plotXY() {
   if ((document.getElementById("xyColorScheme")?.value || "auto") === "auto") {
     datasets.forEach((ds, di) => { ds.color = GROUP_COLORS[di % GROUP_COLORS.length]; ds.dash = TRACE_DASHES[Math.floor(di / GROUP_COLORS.length) % TRACE_DASHES.length]; });
   }
+
+  // data as fitted (processed, before display offsets) for model comparison,
+  // global fits and calibration tools
+  window.lastXYFitSets = datasets.map(ds => ({ x: ds.x, y: ds.y, ey: ds.ey, name: ds.name }));
+  const globalOn = fitModelSel !== 'none' && document.getElementById("fitGlobal")?.checked;
+  window.lastGlobalFit = globalOn ? globalFit(window.lastXYFitSets, fitModelSel, fitOrder, globalSharedNames()) : null;
+  const bandConf = document.getElementById("fitBandConf")?.checked, bandPred = document.getElementById("fitBandPred")?.checked;
+  const bandLevel = fitBandLevel();
 
   datasets.forEach((ds, di) => {
     const yy = ds.y;
@@ -192,8 +209,9 @@ function plotXY() {
 
     // fitting — done on the processed data before any display offset/divisor,
     // so reported parameters are in the units of the data itself
-    if (fitModelSel !== 'none' && (fitAll || di === 0)) {
-      const fit = fitModel(ds.x, yy, fitModelSel, fitOrder, ds.ey);
+    const G = window.lastGlobalFit && !window.lastGlobalFit.error ? window.lastGlobalFit : null;
+    if (fitModelSel !== 'none' && (fitAll || di === 0 || G)) {
+      const fit = G ? G.per[di] : fitModel(ds.x, yy, fitModelSel, fitOrder, ds.ey);
       if (fit) {
         if (fit.weighted && normSel !== 'none') fit.redChi2 = null; // σ no longer in the units of the normalised Y
         const xs = ds.x.slice().sort((a, b) => a - b);
@@ -202,7 +220,28 @@ function plotXY() {
         let fineY = fineX.map(fit.predict).map(v => Number.isFinite(v) ? v + shiftY : null);
         if (yDiv !== 1) fineY = fineY.map(v => v === null ? null : v / yDiv);
 
-        const traceColor = fitAll ? ds.color : "#475569";
+        const traceColor = (fitAll || G) ? ds.color : "#475569";
+        // confidence band (where the true curve lies) and prediction band
+        // (where a new measurement would fall), at the chosen level
+        if ((bandConf || bandPred) && !G) {
+          const hw = fitBandHalfWidths(fit, fineX, bandLevel);
+          if (hw) {
+            const pct = Math.round(bandLevel * 100) + ' %';
+            const sc = v => yDiv !== 1 ? v / yDiv : v;
+            const mid = fineX.map(fit.predict).map(v => sc(v + shiftY));
+            const fx = fineX.map(v => v + shiftX);
+            const okIdx = mid.map((v, i) => Number.isFinite(v) && Number.isFinite(hw.conf[i])).reduce((a, ok, i) => ok ? a.concat(i) : a, []);
+            const pick = arr => okIdx.map(i => arr[i]);
+            if (bandConf) {
+              const band = buildErrorBandTrace(pick(fx), pick(mid), pick(hw.conf.map(sc)), traceColor, 0.18, `${pct} confidence band`);
+              if (band) { band.name = `${pct} confidence band`; band.showlegend = true; band.hoverinfo = 'skip'; if (ds.y2) band.yaxis = 'y3'; traces.push(band); }
+            }
+            if (bandPred) ['+', '−'].forEach((sg, k) => traces.push(Object.assign({
+              x: pick(fx), y: okIdx.map(i => mid[i] + (k ? -1 : 1) * sc(hw.pred[i])), mode: 'lines',
+              line: { width: 1, color: traceColor, dash: 'dot' }, name: `${pct} prediction band`, showlegend: k === 0,
+              legendgroup: 'pred-' + di, hoverinfo: 'skip' }, ds.y2 ? { yaxis: 'y3' } : {})));
+          }
+        }
         const fitDefaultName = `Fit: ${ds.name} (R²=${fit.r2.toFixed(4)})`;
         const fitDisplayName = getDisplayName('xy', 'fit', di, fitDefaultName);
         traces.push(Object.assign({ x: fineX.map(v => v + shiftX), y: fineY, mode: "lines", line: { width: lw, color: traceColor, dash: "dash" }, name: fitDisplayName, meta: { editable: true, kind: 'fit', idx: di } }, ds.y2 ? { yaxis: 'y3' } : {}));

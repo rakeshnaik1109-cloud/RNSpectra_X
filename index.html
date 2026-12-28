@@ -33,8 +33,8 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-<link href="css/style.css?v=202612212201" rel="stylesheet"/>
-<link href="css/layout.css?v=202612212201" rel="stylesheet"/>
+<link href="css/style.css?v=202612282153" rel="stylesheet"/>
+<link href="css/layout.css?v=202612282153" rel="stylesheet"/>
 
 <style>
 /* Panel-specific fine-tuning that isn't (and shouldn't be) in the shared
@@ -113,10 +113,15 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
           <button type="button" class="rx-menu-item" onclick="saveProject()" title="Save everything — spectra, settings, groups, annotations — as one .rnsx project file">💾 Save project (.rnsx)</button>
           <button type="button" class="rx-menu-item" onclick="openProjectDialog()" title="Open a .rnsx project file">📂 Open project…</button>
           <button type="button" class="rx-menu-item" onclick="showMethodsText()" title="Write a Methods paragraph from the current settings">📝 Methods text</button>
+          <button type="button" class="rx-menu-item" onclick="rxShareLink()" title="Copy a link that opens RNSpectraX with your current settings (data files are not included)">🔗 Copy settings link</button>
+          <button type="button" class="rx-menu-item" onclick="downloadAllZip()" title="Every loaded file, processed with the current settings, as CSVs in one .zip (folders by group)">🗜 Export all files (.zip)</button>
+          <label class="rx-menu-item" style="cursor:pointer" title="Start every exported CSV with # lines naming the software, date, files, Methods text and changed settings"><input type="checkbox" class="csvProvToggle" checked onchange="setCsvProvenance(this.checked)" style="margin-right:6px">Settings header in CSV exports</label>
           <button type="button" class="rx-menu-item" onclick="downloadReportPDF()" title="Figure, results, statistics, Methods text and references in one PDF">📄 Report as PDF</button>
           <button type="button" class="rx-menu-item" onclick="downloadReportWord()" title="The same report as a Word document (.doc) you can edit">📝 Report as Word</button>
           <button type="button" class="rx-menu-item" onclick="showFigureComposer()" title="Combine any of the plots into one figure with (a), (b), (c) panel labels">🧩 Compose multi-panel figure…</button>
           <button type="button" class="rx-menu-item" onclick="showCitation()" title="How to cite RNSpectraX: APA and BibTeX with the DOI">📑 Cite RNSpectraX</button>
+          <button type="button" class="rx-menu-item" onclick="rxStartTour()" title="A short guided tour of the panels, with sample data">🧭 Guided tour</button>
+          <button type="button" class="rx-menu-item" onclick="rxLoadSample()" title="Load a small synthetic dataset to try the features">🧪 Load sample data</button>
         </div>
       </details>
       <input type="file" id="projectFileInput" accept=".rnsx,.json" style="display:none" onchange="openProjectFile(event)"/>
@@ -170,7 +175,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
           <div class="section-card" id="oceanSecData">
             <div class="section-title">① Data Input</div>
             <div class="info-box">Auto-detects Ocean Optics, Horiba/LabSpec, Renishaw WiRE, Bruker, WITec, JCAMP-DX, or plain 2-column.</div>
-            <input type="file" id="fileInput" multiple accept=".txt,.csv,.dat,.asc,.spc,.dpt,.jdx,.dx,.tsv" style="display:none">
+            <input type="file" id="fileInput" multiple accept=".txt,.csv,.dat,.asc,.spc,.dpt,.jdx,.dx,.tsv,.wdf,.0,.1,.2,.3,.4,.5,.6,.7,.8,.9,.opus" style="display:none">
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
               <button class="btn btn-primary btn-sm" onclick="document.getElementById('fileInput').click()">+ Add Files</button>
               <button class="btn btn-outline btn-sm" onclick="clearAllOceanFiles()">✕ Clear</button>
@@ -454,6 +459,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                 <div class="field"><label>Journal Preset</label>
                   <select id="journalPreset" onchange="applyJournalPreset('')"></select>
                 </div>
+                <div class="field" id="paletteSlot" title="Trace colours for all files: colour-blind-safe (Okabe–Ito, Tol) or journal-style sets"></div>
                 <div class="field"><label>Font Family</label>
                   <select id="fontFamily" onchange="triggerInteractiveReplotStyleOnly('ocean')">
                     <option value="auto" selected>Auto (Georgia/Arial Black)</option>
@@ -940,8 +946,8 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
               </div>
 
               <div id="rtPane_map" style="display:none;margin-top:10px;">
-                <div class="info-box">A Raman or SERS map: one spectrum per (x, y) position. Every spectrum is processed like the plot, then one value per pixel is shown as a heat map, with its uniformity (RSD). Formats: four columns <i>X, Y, Raman shift, intensity</i> (Renishaw WiRE and most text exports), or a table of <i>x, y, intensities</i> under a row of Raman shifts (Horiba LabSpec, WITec).</div>
-                <div class="field"><label>Map file</label><input type="file" id="rtMapFile" accept=".txt,.csv,.dat,.tsv" onchange="loadRamanMapFile(event)"/></div>
+                <div class="info-box">A Raman or SERS map: one spectrum per (x, y) position. Every spectrum is processed like the plot, then one value per pixel is shown as a heat map, with its uniformity (RSD). Formats: Renishaw WiRE <b>.wdf</b> maps, four columns <i>X, Y, Raman shift, intensity</i> (WiRE and most text exports), or a table of <i>x, y, intensities</i> under a row of Raman shifts (Horiba LabSpec, WITec).</div>
+                <div class="field"><label>Map file</label><input type="file" id="rtMapFile" accept=".txt,.csv,.dat,.tsv,.wdf" onchange="loadRamanMapFile(event)"/></div>
                 <div id="rtMapInfo" style="font-size:11px;color:var(--muted);margin:4px 0 6px;"></div>
                 <div class="grid">
                   <div class="field"><label>Map</label><select id="rtMapMetric"><option value="height" selected>Band height</option><option value="area">Band area</option><option value="ratio">Band ratio A / B</option><option value="total">Total intensity</option><option value="pc1">PC1 score</option></select></div>
@@ -974,6 +980,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
               <button class="btn btn-green btn-sm" onclick="downloadPlottedData()">↓ Plotted CSV</button>
               <button class="btn btn-secondary btn-sm" onclick="sendToRNBeamX('plot-wrapper')" title="Send this plot to RNBeamX to combine it with an optical-setup figure">→ RNBeamX</button>
               <button class="btn btn-green btn-sm" onclick="downloadProcessingStages()" title="One CSV per file: Raw, Despiked, Baseline, Baseline-Corrected, Smoothed, Normalized">↓ Stage-by-Stage Data</button>
+              <button class="btn btn-green btn-sm" onclick="downloadAllZip('ocean')" title="All files with every processing stage, one CSV each, in one .zip (folders by group)">🗜 All files (.zip)</button>
             </div>
           </details>
         </div>
@@ -985,7 +992,8 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
         <div class="plot-empty-state" id="oceanEmptyState">
           <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="4" y="44" width="56" height="2" rx="1" fill="#64748b"/><polyline points="4,44 18,20 30,32 42,16 60,44" stroke="#64748b" stroke-width="2.5" fill="none" stroke-linejoin="round"/><circle cx="18" cy="20" r="3" fill="#2563eb"/><circle cx="30" cy="32" r="3" fill="#16a34a"/><circle cx="42" cy="16" r="3" fill="#dc2626"/></svg>
           <h3>Load spectral files to begin</h3>
-          <p>Add .txt, .csv, .dat, .asc, .spc, .jdx or any plain 2-column file<br>from the controls panel. Supports Ocean Optics, Horiba, Renishaw, Bruker, WITec &amp; JCAMP-DX.</p>
+          <p>Add .txt, .csv, .dat, .asc, .spc, .jdx or any plain 2-column file<br>from the controls panel. Supports Ocean Optics, Horiba, Renishaw (incl. binary .wdf), Bruker OPUS, WITec text exports &amp; JCAMP-DX.</p>
+          <div class="rx-empty-actions" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary btn-sm" onclick="rxLoadSample('ocean')">🧪 Load sample data</button><button class="btn btn-outline btn-sm" onclick="rxStartTour('ocean')">🧭 Take the tour</button></div>
         </div>
 
         <div id="plot-wrapper" style="display:none;"></div>
@@ -1094,6 +1102,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
             <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecStyle')">④ Style &amp; Export</button>
             <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecDip')">⑤ Resonance</button>
             <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecKin')">⑥ Kinetics</button>
+            <button class="quick-nav-pill" onclick="jumpToSection('xyControlPanel','xySecTools')">⑦ Tools</button>
           </div>
 
           <!-- ① DATA INPUT -->
@@ -1147,7 +1156,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
             </div>
 
             <div id="xyInputFile" class="hidden">
-              <input type="file" id="xyFileInput" multiple accept=".csv,.txt,.dat,.tsv,.xlsx,.xlsm,.xls,.ods" style="display:none">
+              <input type="file" id="xyFileInput" multiple accept=".csv,.txt,.dat,.tsv,.xlsx,.xlsm,.xls,.ods,.wdf,.0,.1,.2,.3,.4,.5,.6,.7,.8,.9,.opus" style="display:none">
               <div class="info-box" style="margin-bottom:8px">CSV, TXT or Excel. A table with one X column and several Y columns (e.g. a spectrometer export with a wavelength column and one column per spectrum) is split into one dataset per column and plotted together. Header rows such as <code>Int.time[ms]--&gt;</code> are read as file information.</div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
                 <button class="btn btn-primary btn-sm" onclick="document.getElementById('xyFileInput').click()">+ Add Files</button>
@@ -1210,6 +1219,46 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
           <div class="section-card" id="xySecProcess">
             <div class="section-title">② Preprocessing Pipeline</div>
 
+            <!-- 2·. Units, transforms & derivative -->
+            <div class="collapsible-header" onclick="toggleSection(this)">
+              <div class="section-title" style="margin:0">Units, Transforms &amp; Derivative</div>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="collapsible-body" style="max-height:0px">
+              <div style="height:10px"></div>
+              <div class="grid">
+                <div class="field"><label>X transform</label>
+                  <select id="xyXTransform" onchange="updateXYTransformHint()">
+                    <option value="none">None</option>
+                    <option value="nm2ev">Wavelength (nm) → energy (eV)</option>
+                    <option value="ev2nm">Energy (eV) → wavelength (nm)</option>
+                    <option value="nm2cm">Wavelength (nm) → wavenumber (cm⁻¹)</option>
+                    <option value="cm2nm">Wavenumber (cm⁻¹) → wavelength (nm)</option>
+                  </select>
+                </div>
+                <div class="field"><label>Y transform</label>
+                  <select id="xyYTransform" onchange="updateXYTransformHint()">
+                    <option value="none">None</option>
+                    <option value="a2t">Absorbance → transmittance (%)</option>
+                    <option value="t2a">Transmittance (%) → absorbance</option>
+                    <option value="tf2a">Transmittance (0–1) → absorbance</option>
+                    <option value="r2km">Reflectance (%) → Kubelka–Munk F(R)</option>
+                    <option value="rf2km">Reflectance (0–1) → Kubelka–Munk F(R)</option>
+                    <option value="log10">log₁₀ y</option>
+                    <option value="ln">ln y</option>
+                  </select>
+                </div>
+                <div class="field"><label>Derivative</label>
+                  <select id="xyDeriv"><option value="0">None</option><option value="1">1st (dy/dx)</option><option value="2">2nd (d²y/dx²)</option></select>
+                </div>
+                <div class="field"><label>Derivative window (pts)</label><input type="number" id="xyDerivWin" value="9" min="3" step="2" title="Savitzky–Golay window: wider is smoother"/></div>
+              </div>
+              <div id="xyTransformHint" style="font-size:12px;margin-top:6px;"></div>
+              <div style="font-size:11px;color:var(--hint);margin-top:6px;line-height:1.5;">Applied first, to every dataset: transform → smoothing → derivative → normalisation. Derivatives are Savitzky–Golay (local polynomial) derivatives in units of y per x. Error columns are dropped when Y or X is transformed.</div>
+            </div>
+
+            <div style="height:12px;border-top:1px solid var(--border);margin-top:12px;"></div>
+
             <!-- 2a. Smoothing -->
             <div class="collapsible-header" onclick="toggleSection(this)">
               <div class="section-title" style="margin:0">Smoothing</div>
@@ -1266,7 +1315,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
               <div class="section-title" style="margin:0">③ Curve Fitting &amp; Regression</div>
               <span class="chevron">▼</span>
             </div>
-            <div class="collapsible-body" style="max-height:500px">
+            <div class="collapsible-body" style="max-height:none">
               <div style="height:10px"></div>
               <div class="info-box">Fits the first dataset (or all if "Fit all" is on) by least squares (Levenberg–Marquardt for non-linear models). Reports every parameter with its standard error, R², adjusted R², RSS and reduced χ². When a Y-error column is present the fit is weighted by 1/σ².</div>
               <div class="grid">
@@ -1285,7 +1334,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                     <option value="custom">Custom equation…</option>
                   </select>
                 </div>
-                <div class="field" id="fitOrderWrap" style="display:none"><label>Poly Order</label><input type="number" id="fitOrder" value="2" min="2" max="10"/></div>
+                <div class="field" id="fitOrderWrap" style="display:none"><label>Poly Order</label><input type="number" id="fitOrder" value="2" min="2" max="10" oninput="updateGlobalFitParams()"/></div>
                 <div class="field" style="display:none;"><label>Fit Color</label><input type="color" id="fitColor" value="#dc2626"/></div>
               </div>
               <div id="fitCustomWrap" style="display:none;margin-top:8px;">
@@ -1298,7 +1347,22 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                 <label class="toggle-item"><input type="checkbox" id="fitAll">Fit all datasets</label>
                 <label class="toggle-item"><input type="checkbox" id="fitShowEq" checked>Show equation</label>
               </div>
+              <div class="toggles" style="margin-top:6px;">
+                <label class="toggle-item" title="Where the true curve lies, given the scatter of the data"><input type="checkbox" id="fitBandConf">Confidence band</label>
+                <label class="toggle-item" title="Where a new single measurement would fall"><input type="checkbox" id="fitBandPred">Prediction band</label>
+                <label class="toggle-item" title="Residuals vs x under each fit, with the Durbin–Watson statistic"><input type="checkbox" id="fitShowResid">Residual plot</label>
+                <label class="toggle-item">Level <select id="fitBandLevel" style="margin-left:4px;padding:2px 4px;"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+              </div>
+              <div class="toggles" style="margin-top:6px;">
+                <label class="toggle-item" title="Fit every plotted dataset together, with the ticked parameters common to all"><input type="checkbox" id="fitGlobal" onchange="updateGlobalFitParams()">Global fit (shared parameters)</label>
+              </div>
+              <div id="fitGlobalWrap" style="display:none;margin-top:4px;">
+                <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Shared by all datasets (the rest are fitted per dataset):</div>
+                <div id="fitGlobalParams" class="toggles" style="flex-wrap:wrap;gap:4px 12px;"></div>
+              </div>
+              <button class="btn btn-outline btn-sm" style="margin-top:8px;width:100%;" onclick="compareFitModels()" title="Fit every model to the first dataset and rank them by AICc">⚖ Compare models (AICc, F-test)</button>
               <div id="fitResultBox"></div>
+              <div id="fitCompareBox"></div>
             </div>
           </div>
 
@@ -1396,6 +1460,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                 <div class="field"><label>Journal Preset</label>
                   <select id="xyJournalPreset" onchange="applyJournalPreset('xy')"></select>
                 </div>
+                <div class="field" id="xyPaletteSlot" title="Trace colours for all files: colour-blind-safe (Okabe–Ito, Tol) or journal-style sets"></div>
                 <div class="field"><label>Font Family</label>
                   <select id="xyFontFamily" onchange="triggerInteractiveReplotStyleOnly('xy')">
                     <option value="auto" selected>Auto (Georgia/Arial Black)</option>
@@ -1703,6 +1768,70 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
             </div>
           </div>
 
+          <div class="section-card" id="xySecTools">
+            <div class="collapsible-header" onclick="toggleSection(this)">
+              <div class="section-title" style="margin:0">⑦ Calibration, Calculators &amp; Area</div>
+              <span class="chevron">▼</span>
+            </div>
+            <div class="collapsible-body" style="max-height:0px">
+              <div style="height:10px"></div>
+              <div class="field"><label>Tool</label>
+                <select id="xyToolSel" onchange="switchXYTool()">
+                  <option value="unknown" selected>Unknown concentration from a calibration curve</option>
+                  <option value="stdadd">Standard addition</option>
+                  <option value="area">Area under the curve</option>
+                  <option value="tauc">Optical band gap (Tauc plot)</option>
+                  <option value="xrd">XRD: d-spacing, Scherrer size, Williamson–Hall</option>
+                  <option value="sv">Fluorescence quenching (Stern–Volmer)</option>
+                </select>
+              </div>
+              <div id="xyToolPane_unknown" style="margin-top:8px;">
+                <div class="info-box">The first dataset is the calibration (standards: X = concentration, Y = response), fitted with the model chosen under ③ (linear if none). Type the measured response of each unknown: replicates separated by commas, unknowns by <b>;</b></div>
+                <div class="field" style="margin-top:6px;"><label>Unknown responses</label><input type="text" id="xyUnkY" placeholder="0.52, 0.55, 0.53; 1.10, 1.12"/></div>
+                <div class="field" style="margin-top:6px;"><label>Dilution factor (optional)</label><input type="number" id="xyUnkDil" value="1" step="any"/></div>
+              </div>
+              <div id="xyToolPane_stdadd" style="display:none;margin-top:8px;">
+                <div class="info-box">The first dataset: X = concentration of analyte <b>added</b> to equal portions of the sample (0 for the unspiked one), Y = response. The line extended to zero response gives the concentration in the sample, free of matrix effects.</div>
+                <div class="field" style="margin-top:6px;"><label>Dilution factor (optional)</label><input type="number" id="xySaDil" value="1" step="any"/></div>
+              </div>
+              <div id="xyToolPane_area" style="display:none;margin-top:8px;">
+                <div class="info-box">The integral of every plotted dataset over a range (blank = all), with its centroid and extremum.</div>
+                <div class="grid" style="margin-top:6px;">
+                  <div class="field"><label>From x</label><input type="number" id="xyAucLo" step="any"/></div>
+                  <div class="field"><label>To x</label><input type="number" id="xyAucHi" step="any"/></div>
+                </div>
+                <div class="toggles" style="margin-top:6px;"><label class="toggle-item"><input type="checkbox" id="xyAucBase">Subtract a straight baseline between the two ends</label></div>
+              </div>
+              <div id="xyToolPane_tauc" style="display:none;margin-top:8px;">
+                <div class="info-box">The first dataset: an absorbance (or diffuse-reflectance) spectrum. Plots (α·hν)<sup>1/n</sup> against photon energy and extends the straight edge to zero to give the band gap E<sub>g</sub>.</div>
+                <div class="grid" style="margin-top:6px;">
+                  <div class="field"><label>X is</label><select id="xyTaucUnit"><option value="auto">Detect (nm if &gt; 50)</option><option value="nm">Wavelength (nm)</option><option value="ev">Energy (eV)</option></select></div>
+                  <div class="field"><label>Y is</label><select id="xyTaucY"><option value="abs">Absorbance</option><option value="rpct">Reflectance (%) → Kubelka–Munk</option><option value="rfrac">Reflectance (0–1) → Kubelka–Munk</option></select></div>
+                  <div class="field"><label>Transition</label><select id="xyTaucType"><option value="da">Direct allowed (n = 1/2)</option><option value="ia">Indirect allowed (n = 2)</option><option value="df">Direct forbidden (n = 3/2)</option><option value="if">Indirect forbidden (n = 3)</option></select></div>
+                  <div class="field"><label>Fit from (eV, blank = auto)</label><input type="number" id="xyTaucLo" step="any"/></div>
+                  <div class="field"><label>Fit to (eV)</label><input type="number" id="xyTaucHi" step="any"/></div>
+                </div>
+              </div>
+              <div id="xyToolPane_xrd" style="display:none;margin-top:8px;">
+                <div class="info-box">The first dataset: a diffraction pattern (X = 2θ in degrees). Every peak is fitted to give its d-spacing and Scherrer crystallite size; with three or more peaks a Williamson–Hall plot separates size from strain.</div>
+                <div class="grid" style="margin-top:6px;">
+                  <div class="field"><label>X-ray wavelength</label><select id="xyXrdLam"><option value="1.5406" selected>Cu Kα₁ 1.5406 Å</option><option value="1.5418">Cu Kα (avg) 1.5418 Å</option><option value="1.7890">Co Kα 1.7890 Å</option><option value="0.7093">Mo Kα 0.7093 Å</option><option value="1.9373">Fe Kα 1.9373 Å</option><option value="2.2910">Cr Kα 2.2910 Å</option><option value="custom">Other…</option></select></div>
+                  <div class="field"><label>Other λ (Å)</label><input type="number" id="xyXrdLamC" step="any"/></div>
+                  <div class="field"><label>Shape factor K</label><input type="number" id="xyXrdK" value="0.9" step="any"/></div>
+                  <div class="field"><label>Instrument FWHM (°)</label><input type="number" id="xyXrdInst" value="0" step="any" min="0" title="From a standard such as LaB₆ or Si; removed as √(FWHM² − inst²)"/></div>
+                  <div class="field"><label>Fit window ± (°)</label><input type="number" id="xyXrdWin" value="0.6" step="any" min="0.05"/></div>
+                  <div class="field"><label>Peaks 2θ (blank = auto)</label><input type="text" id="xyXrdPeaks" placeholder="25.3, 37.8, 48.0"/></div>
+                </div>
+              </div>
+              <div id="xyToolPane_sv" style="display:none;margin-top:8px;">
+                <div class="info-box">The first dataset: X = quencher concentration [Q] (include [Q] = 0), Y = fluorescence intensity F. Plots F₀/F against [Q]; the slope is the Stern–Volmer constant K<sub>SV</sub>.</div>
+                <div class="field" style="margin-top:6px;"><label>Unquenched lifetime τ₀ (ns, optional)</label><input type="number" id="xySvTau" step="any" placeholder="e.g. 4.1"/></div>
+              </div>
+              <div class="field" style="margin-top:8px;"><label>Confidence level</label><select id="xyToolLevel"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></div>
+              <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runXYTool()">🧮 Run</button>
+            </div>
+          </div>
+
         </div><div class="panel-actions">
           <button class="btn btn-primary" onclick="plotXY()" style="flex:1">▶ Plot</button>
           <details class="rx-menu">
@@ -1716,6 +1845,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
               <button class="btn btn-green btn-sm" onclick="downloadXYData()">↓ CSV</button>
               <button class="btn btn-secondary btn-sm" onclick="sendToRNBeamX('xy-plot-wrapper')" title="Send this plot to RNBeamX to combine it with an optical-setup figure">→ RNBeamX</button>
               <button class="btn btn-green btn-sm" onclick="downloadFitParams()">↓ Fit</button>
+              <button class="btn btn-green btn-sm" onclick="downloadAllZip('xy')" title="Every dataset, processed as plotted, one CSV each, in one .zip">🗜 All datasets (.zip)</button>
             </div>
           </details>
         </div>
@@ -1728,6 +1858,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
           <svg width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="4" y="44" width="56" height="2" rx="1" fill="#64748b"/><circle cx="14" cy="36" r="3.5" fill="#2563eb"/><circle cx="26" cy="22" r="3.5" fill="#16a34a"/><circle cx="40" cy="30" r="3.5" fill="#dc2626"/><circle cx="52" cy="16" r="3.5" fill="#7c3aed"/><path d="M14 36 L52 16" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/></svg>
           <h3>Enter or upload XY data to begin</h3>
           <p>Paste X/Y values, upload CSV/TXT files, or enter column-format data from any instrument or simulation.<br>Optional Y-error and X-error columns are drawn as error bars and used to weight the fit.</p>
+          <div class="rx-empty-actions" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px"><button class="btn btn-primary btn-sm" onclick="rxLoadSample('xy')">🧪 Load sample data</button><button class="btn btn-outline btn-sm" onclick="rxStartTour('xy')">🧭 Take the tour</button></div>
         </div>
 
         <div id="xy-plot-wrapper" style="display:none;background:white;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);"></div>
@@ -1775,6 +1906,22 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
           </div>
         </div>
 
+        <div class="peak-table-wrap" id="xyToolSection" style="display:none">
+          <div class="collapsible-header open" onclick="toggleSection(this)">
+            <h3 style="margin:0" id="xyToolTitle">🧮 Tool result</h3>
+            <span class="chevron">▼</span>
+          </div>
+          <div class="collapsible-body" style="max-height:none; margin-top:12px;">
+            <div id="xyToolBox"></div>
+            <div id="xyToolPlot" style="display:none;margin-top:14px;background:white;border:1px solid var(--border);border-radius:var(--radius);"></div>
+            <div id="xyToolPlot2" style="display:none;margin-top:14px;background:white;border:1px solid var(--border);border-radius:var(--radius);"></div>
+            <div class="peak-dl-group">
+              <button class="btn btn-outline btn-sm" onclick="downloadXYToolCSV()">↓ Results .csv</button>
+              <button class="btn btn-outline btn-sm" onclick="Plotly.downloadImage('xyToolPlot',{format:'png',scale:3,filename:'RNSpectraX_tool'})">↓ Plot .png</button>
+            </div>
+          </div>
+        </div>
+
         <div class="peak-table-wrap" id="xyComparisonSection" style="display:none;border-color:var(--accent-soft-border);background:var(--accent-soft);">
           <div class="collapsible-header open" onclick="toggleSection(this)" style="color:var(--accent); margin-bottom: 12px;">
             <h3 style="margin:0; display:flex; align-items:center; gap:8px;">
@@ -1815,51 +1962,57 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
     <span data-visit-counter="/RNSpectra_X/" hidden title="Visitors to RNSpectraX (GoatCounter)"> · <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/></svg> <span data-count></span> visitors</span>
   </footer></div>
 
-</div><script src="js/config.js?v=202612212201"></script>
-<script src="js/core/state.js?v=202612212201"></script>
-<script src="js/core/utils.js?v=202612212201"></script>
-<script src="js/core/advancedLayout.js?v=202612212201"></script>
-<script src="js/ui/axisTitleDrag.js?v=202612212201"></script>
-<script src="js/ui/annotations.js?v=202612212201"></script>
-<script src="js/io/parser.js?v=202612212201"></script>
-<script src="js/io/fileLoader.js?v=202612212201"></script>
-<script src="js/io/exporter.js?v=202612212201"></script>
-<script src="js/io/bridge.js?v=202612212201"></script>
+</div><script src="js/config.js?v=202612282153"></script>
+<script src="js/core/state.js?v=202612282153"></script>
+<script src="js/core/utils.js?v=202612282153"></script>
+<script src="js/core/advancedLayout.js?v=202612282153"></script>
+<script src="js/ui/axisTitleDrag.js?v=202612282153"></script>
+<script src="js/ui/annotations.js?v=202612282153"></script>
+<script src="js/io/parser.js?v=202612282153"></script>
+<script src="js/io/binaryFormats.js?v=202612282153"></script>
+<script src="js/io/fileLoader.js?v=202612282153"></script>
+<script src="js/io/exporter.js?v=202612282153"></script>
+<script src="js/io/zipExport.js?v=202612282153"></script>
+<script src="js/io/bridge.js?v=202612282153"></script>
 
-<script src="js/processing/despike.js?v=202612212201"></script>
-<script src="js/processing/baseline.js?v=202612212201"></script>
-<script src="js/processing/spectralExtras.js?v=202612212201"></script>
-<script src="js/processing/smoothing.js?v=202612212201"></script>
-<script src="js/plotting/averaging.js?v=202612212201"></script>
-<script src="js/plotting/plotting.js?v=202612212201"></script>
-<script src="js/plotting/panels.js?v=202612212201"></script>
-<script src="js/plotting/xyPlot.js?v=202612212201"></script>
-<script src="js/plotting/comparison.js?v=202612212201"></script>
-<script src="js/analysis/peaks.js?v=202612212201"></script>
-<script src="js/analysis/fitting.js?v=202612212201"></script>
-<script src="js/analysis/resonance.js?v=202612212201"></script>
-<script src="js/analysis/stats.js?v=202612212201"></script>
-<script src="js/analysis/ramanTools.js?v=202612212201"></script>
-<script src="js/analysis/chemometrics.js?v=202612212201"></script>
-<script src="js/analysis/ramanTools2.js?v=202612212201"></script>
-<script src="js/analysis/ramanMap.js?v=202612212201"></script>
-<script src="js/analysis/kinetics.js?v=202612212201"></script>
-<script src="js/analysis/userLibrary.js?v=202612212201"></script>
-<script src="js/analysis/identify.js?v=202612212201"></script>
-<script src="js/ui/sidebar.js?v=202612212201"></script>
-<script src="js/ui/layout.js?v=202612212201"></script>
-<script src="js/ui/theme.js?v=202612212201"></script>
-<script src="js/ui/workspaceExtras.js?v=202612212201"></script>
-<script src="js/ui/project.js?v=202612212201"></script>
-<script src="js/ui/resultTabs.js?v=202612212201"></script>
-<script src="js/ui/stepGuide.js?v=202612212201"></script>
-<script src="js/ui/undoHistory.js?v=202612212201"></script>
-<script src="js/ui/guideLinks.js?v=202612212201"></script>
-<script src="js/ui/figureComposer.js?v=202612212201"></script>
-<script src="js/ui/report.js?v=202612212201"></script>
-<script src="js/ui/session.js?v=202612212201"></script>
-<script src="js/io/presence.js?v=202612212201"></script>
-<script src="js/app.js?v=202612212201"></script>
+<script src="js/processing/despike.js?v=202612282153"></script>
+<script src="js/processing/baseline.js?v=202612282153"></script>
+<script src="js/processing/spectralExtras.js?v=202612282153"></script>
+<script src="js/processing/smoothing.js?v=202612282153"></script>
+<script src="js/plotting/averaging.js?v=202612282153"></script>
+<script src="js/plotting/plotting.js?v=202612282153"></script>
+<script src="js/plotting/panels.js?v=202612282153"></script>
+<script src="js/plotting/xyPlot.js?v=202612282153"></script>
+<script src="js/plotting/comparison.js?v=202612282153"></script>
+<script src="js/analysis/peaks.js?v=202612282153"></script>
+<script src="js/analysis/fitting.js?v=202612282153"></script>
+<script src="js/analysis/fitExtras.js?v=202612282153"></script>
+<script src="js/analysis/xyTools.js?v=202612282153"></script>
+<script src="js/analysis/resonance.js?v=202612282153"></script>
+<script src="js/analysis/stats.js?v=202612282153"></script>
+<script src="js/analysis/ramanTools.js?v=202612282153"></script>
+<script src="js/analysis/chemometrics.js?v=202612282153"></script>
+<script src="js/analysis/ramanTools2.js?v=202612282153"></script>
+<script src="js/analysis/ramanMap.js?v=202612282153"></script>
+<script src="js/analysis/kinetics.js?v=202612282153"></script>
+<script src="js/analysis/userLibrary.js?v=202612282153"></script>
+<script src="js/analysis/identify.js?v=202612282153"></script>
+<script src="js/ui/sidebar.js?v=202612282153"></script>
+<script src="js/ui/layout.js?v=202612282153"></script>
+<script src="js/ui/theme.js?v=202612282153"></script>
+<script src="js/ui/workspaceExtras.js?v=202612282153"></script>
+<script src="js/ui/project.js?v=202612282153"></script>
+<script src="js/ui/palettes.js?v=202612282153"></script>
+<script src="js/ui/tour.js?v=202612282153"></script>
+<script src="js/ui/resultTabs.js?v=202612282153"></script>
+<script src="js/ui/stepGuide.js?v=202612282153"></script>
+<script src="js/ui/undoHistory.js?v=202612282153"></script>
+<script src="js/ui/guideLinks.js?v=202612282153"></script>
+<script src="js/ui/figureComposer.js?v=202612282153"></script>
+<script src="js/ui/report.js?v=202612282153"></script>
+<script src="js/ui/session.js?v=202612282153"></script>
+<script src="js/io/presence.js?v=202612282153"></script>
+<script src="js/app.js?v=202612282153"></script>
 <script>if (window.RNPresence && !navigator.webdriver) RNPresence.bind('rnspectrax', { track: true });</script>
 
 <script>

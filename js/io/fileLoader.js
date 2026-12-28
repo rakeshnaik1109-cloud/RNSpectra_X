@@ -11,9 +11,11 @@ function addFiles(e) {
   let loaded = 0;
   newFiles.forEach(file => {
     const myIdx = oceanGlobalIdx++; const reader = new FileReader();
-    const binary = /\.spc$/i.test(file.name);
+    const spc = /\.spc$/i.test(file.name), vendor = !spc && typeof VENDOR_BINARY_RE !== 'undefined' && VENDOR_BINARY_RE.test(file.name);
+    const binary = spc || vendor;
     reader.onload = evt => {
-      if (binary) ingestParsedSpectrum(parseSpcBinary(evt.target.result, file.name), file.name, myIdx);
+      if (spc) ingestParsedSpectrum(parseSpcBinary(evt.target.result, file.name), file.name, myIdx);
+      else if (vendor) ingestVendorBinary(evt.target.result, file.name, myIdx);
       else ingestSpectrum(evt.target.result, file.name, myIdx);
       loaded++;
       if (loaded === newFiles.length) {
@@ -26,6 +28,29 @@ function addFiles(e) {
   });
 }
 
+
+// Renishaw .wdf / Bruker OPUS: one entry per spectrum (a series gives several).
+// Large maps belong in Analysis → Raman / SERS map.
+function ingestVendorBinary(buf, filename, index) {
+  let r;
+  try { r = parseVendorBinary(buf, filename); }
+  catch (err) { ingestParsedSpectrum({ x: [], y: [], meta: { format: "binary", filename, points: 0, note: err.message || String(err) } }, filename, index); return; }
+  if (!r) { ingestParsedSpectrum({ x: [], y: [], meta: { format: "binary", filename, points: 0, note: "not a recognised WiRE (.wdf) or OPUS file" } }, filename, index); return; }
+  const MAX = 200;
+  if (r.list.length > MAX) {
+    rxNotify(`“${filename}” holds ${r.list.length} spectra${r.kind === 'wdf' && r.w.isMap ? ' (a map)' : ''}: open it under 🔬 Analysis → Raman / SERS map. The first spectrum is loaded here.`);
+    r.list = r.list.slice(0, 1);
+  }
+  const pairs = [];
+  if (r.meta.title) pairs.push(["Title", r.meta.title]);
+  if (Number.isFinite(r.meta.laserNm)) pairs.push(["Laser", r.meta.laserNm.toFixed(2) + " nm"]);
+  if (r.meta.xUnit) pairs.push(["X", r.meta.xUnit]);
+  r.list.forEach((sp, k) => {
+    const idx = k === 0 ? index : oceanGlobalIdx++;
+    const name = r.list.length > 1 ? `${filename} #${k + 1}` : filename;
+    ingestParsedSpectrum({ x: sp.x, y: sp.y, meta: { format: r.meta.format, filename, points: sp.x.length, xrange: sp.x.length ? [sp.x[0], sp.x[sp.x.length - 1]] : null, pairs } }, name, idx);
+  });
+}
 
 function ingestSpectrum(text, filename, index) {
   ingestParsedSpectrum(parseSpectralData(text, filename), filename, index);
@@ -171,6 +196,14 @@ async function tablesFromFile(file) {
       .filter(o => o.t.series.length);
     if (tables.length > 1) tables.forEach(o => o.t.series.forEach(s => { s.name = `${o.sheet} › ${s.name}`; }));
     return tables.map(o => o.t);
+  }
+  if (typeof VENDOR_BINARY_RE !== 'undefined' && VENDOR_BINARY_RE.test(file.name)) {
+    const buf = await readFileAs(file, "buffer");
+    const r = parseVendorBinary(buf, file.name);
+    if (r) {
+      rxTrack('xy-upload-' + r.kind);
+      return [{ series: r.list.slice(0, 200).map(sp => ({ x: sp.x, y: sp.y, ey: null, ex: null, name: sp.name })), xLabel: r.meta.xUnit || "", yLabel: r.meta.yUnit || "" }];
+    }
   }
   return [parseXYTable(textToRows(await readFileAs(file, "text")), base)];
 }

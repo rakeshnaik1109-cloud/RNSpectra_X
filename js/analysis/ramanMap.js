@@ -43,8 +43,16 @@ function loadRamanMapFile(e) {
   const file = e.target.files && e.target.files[0]; e.target.value = "";
   if (!file) return;
   const r = new FileReader();
+  const wdf = /\.wdf$/i.test(file.name);
   r.onload = () => {
-    const pixels = parseRamanMap(String(r.result));
+    let pixels;
+    if (wdf) {
+      try {
+        const w = parseWdf(r.result);
+        pixels = w.spectra.filter(sp => sp.pos).map(sp => { const a = ascendingXY(sp.x, sp.y); return { x: sp.pos.x, y: sp.pos.y, wave: a.x, raw: a.y }; });
+        if (pixels.length < 2) { alert("This .wdf file holds no map positions (it is a single spectrum or a series). Load it under ① Data Input instead."); return; }
+      } catch (err) { alert("Could not read the .wdf file: " + (err.message || err)); return; }
+    } else pixels = parseRamanMap(stripProvenance(String(r.result)));
     if (!pixels) { alert("This file does not look like a map export: expected four columns (X, Y, Raman shift, intensity) or a table of x, y and intensities under a row of Raman shifts."); return; }
     const xs = [...new Set(pixels.map(p => p.x))].sort((a, b) => a - b), ys = [...new Set(pixels.map(p => p.y))].sort((a, b) => a - b);
     rtMap = { name: file.name, xs, ys, pixels, processed: null };
@@ -52,7 +60,7 @@ function loadRamanMapFile(e) {
     rxTrack("raman-map-load");
     runRamanMap();
   };
-  r.readAsText(file);
+  if (wdf) r.readAsArrayBuffer(file); else r.readAsText(file);
 }
 
 function runRamanMap() {

@@ -18,6 +18,7 @@ function updateFitParams() {
   const cw = document.getElementById('fitCustomWrap');
   if (cw) cw.style.display = (m === 'custom') ? 'block' : 'none';
   if (m === 'custom') customEqPreview();
+  if (typeof updateGlobalFitParams === 'function') updateGlobalFitParams();
 }
 
 
@@ -112,6 +113,7 @@ function customEqPreview() {
   const c = compileCustomEquation(customFitSpec().equation);
   box.style.color = c.error ? 'var(--danger,#dc2626)' : '';
   box.textContent = c.error ? c.error : `Parameters found: ${c.params.join(', ')}`;
+  if (typeof updateGlobalFitParams === 'function' && document.getElementById('fitGlobal')?.checked) updateGlobalFitParams();
 }
 
 
@@ -415,7 +417,9 @@ function fitModel(xIn, yIn, model, order, sigmaIn) {
     model, label, names, values: p, errors, coeffs, errMap,
     derived: C ? derivedOf(p, C) : [],
     predict, eqText: eqOf(p),
-    r2, adjR2, ssRes, chi2, redChi2: weighted ? redChi2 : null, weighted, n, k, converged
+    r2, adjR2, ssRes, chi2, redChi2: weighted ? redChi2 : null, weighted, n, k, converged,
+    // kept for confidence / prediction bands, residuals, global fits and model comparison
+    f, cov: C, x, y, w, dof, chi2red: redChi2
   };
 }
 
@@ -443,10 +447,10 @@ function fmtWithErr(v, se) {
 
 function renderFitResultsBox(showEq) {
   const box = document.getElementById("fitResultBox");
-  if (!lastFitResults.length) { box.innerHTML = ""; return; }
+  if (!lastFitResults.length && !window.lastGlobalFit) { box.innerHTML = ""; return; }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let html = "";
-  lastFitResults.forEach(fit => {
+  lastFitResults.forEach((fit, i) => {
     if (fit.failed) {
       const cErr = fit.model === 'custom' ? compileCustomEquation(customFitSpec().equation).error : null;
       const why = fit.model === 'custom'
@@ -457,14 +461,17 @@ function renderFitResultsBox(showEq) {
     }
     let rows = "";
     rows += `<tr><td>Model</td><td>${esc(fit.label)}${fit.converged ? "" : ' <span style="color:var(--danger,#dc2626)">(not fully converged)</span>'}</td></tr>`;
-    fit.names.forEach((nm, j) => { rows += `<tr><td>${esc(nm)}</td><td>${fmtWithErr(fit.values[j], fit.errors[j])}</td></tr>`; });
+    fit.names.forEach((nm, j) => { rows += `<tr><td>${esc(nm)}${fit.sharedMask && fit.sharedMask[j] ? ' <span style="color:var(--hint)">(shared)</span>' : ''}</td><td>${fmtWithErr(fit.values[j], fit.errors[j])}</td></tr>`; });
     fit.derived.forEach(d => { rows += `<tr><td>${esc(d.name)}</td><td>${fmtWithErr(d.value, d.se)}</td></tr>`; });
     rows += `<tr><td>R²</td><td><b>${fit.r2.toFixed(6)}</b></td></tr>`;
-    rows += `<tr><td>Adjusted R²</td><td>${fit.adjR2.toFixed(6)}</td></tr>`;
+    if (Number.isFinite(fit.adjR2)) rows += `<tr><td>Adjusted R²</td><td>${fit.adjR2.toFixed(6)}</td></tr>`;
     rows += `<tr><td>Residual sum of squares</td><td>${fit.ssRes.toExponential(5)}</td></tr>`;
     if (fit.redChi2 !== null && fit.redChi2 !== undefined) rows += `<tr><td>Reduced χ²</td><td>${fmtNum(fit.redChi2)}</td></tr>`;
     rows += `<tr><td>Points / parameters</td><td>${fit.n} / ${fit.k}${fit.weighted ? " · weighted by 1/σ²" : ""}</td></tr>`;
-    html += `<div class="fit-result"><b>Fit — ${esc(fit.datasetName)}</b>${showEq ? `<div style="font-size:13px;color:#475569;margin-top:4px;">${esc(fit.eqText)}</div>` : ""}<table>${rows}</table><div style="font-size:11px;color:var(--hint,#64748b);margin-top:4px;">± values are 1σ standard errors.</div></div>`;
+    const resid = document.getElementById("fitShowResid")?.checked ? `<div id="fitResid${i}" style="margin-top:6px;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:white"></div>` : "";
+    html += `<div class="fit-result"><b>Fit — ${esc(fit.datasetName)}</b>${showEq ? `<div style="font-size:13px;color:#475569;margin-top:4px;">${esc(fit.eqText)}</div>` : ""}<table>${rows}</table><div style="font-size:11px;color:var(--hint,#64748b);margin-top:4px;">± values are 1σ standard errors.</div>${resid}</div>`;
   });
+  if (window.lastGlobalFit) html = renderGlobalSummary(window.lastGlobalFit) + html;
   box.innerHTML = html;
+  if (typeof renderFitResiduals === 'function') renderFitResiduals();
 }

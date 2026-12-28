@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   var SOURCES = [['plot-wrapper', 'Raman / spectral plot'], ['xy-plot-wrapper', 'XY plot'], ['rtPlot', 'Analysis result'], ['rtPlot2', 'Analysis result (second plot)'],
-    ['idPlot', 'Identify overlay'], ['xyDipPlot', 'Resonance calibration'], ['xyKinPlot', 'Sensorgrams'], ['xyKinPlot2', 'kobs vs concentration']];
+    ['idPlot', 'Identify overlay'], ['xyDipPlot', 'Resonance calibration'], ['xyKinPlot', 'Sensorgrams'], ['xyKinPlot2', 'kobs vs concentration'], ['xyToolPlot', 'XY tool result'], ['xyToolPlot2', 'XY tool result (second plot)']];
   var order = [];   // chosen source ids, in panel order
 
   function available() { return SOURCES.filter(function (s) { var el = document.getElementById(s[0]); return el && el.data && el.data.length; }); }

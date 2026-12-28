@@ -572,6 +572,64 @@ and from 40 further deterministic pseudo-random starts spread over the scales
 of $x$ and $y$; the lowest (weighted) residual sum of squares is kept.
 Uncertainties as in §8.
 
+## 24. Confidence and prediction bands; model comparison
+
+For a fit $f(x;\hat p)$ with scaled covariance $C$ and gradient
+$g(x) = \partial f/\partial p$ (finite differences), the confidence band is
+$\hat y \pm t_{\alpha/2,\,n-k}\sqrt{g^\mathsf{T} C g}$ and the prediction band
+$\hat y \pm t_{\alpha/2,\,n-k}\sqrt{g^\mathsf{T} C g + s^2}$, with
+$s^2 = \mathrm{RSS}/(n-k)$ (weighted fits: $\chi^2_\nu\,\overline{1/w}$). The
+Student quantile is found by bisection on the two-sided p-value. Residuals are
+$y_i - \hat y_i$ (weighted: $\sqrt{w_i}(y_i - \hat y_i)$); Durbin–Watson
+$d = \sum (e_i - e_{i-1})^2 / \sum e_i^2$.
+Model ranking uses $\mathrm{AICc} = n\ln(\mathrm{RSS}/n) + 2K + 2K(K+1)/(n-K-1)$
+and $\mathrm{BIC} = n\ln(\mathrm{RSS}/n) + K\ln n$ with $K = k+1$; Akaike
+weights $w_j \propto e^{-\Delta_j/2}$. Nested models:
+$F = [(\mathrm{RSS}_1 - \mathrm{RSS}_2)/(k_2-k_1)] / [\mathrm{RSS}_2/(n-k_2)]$.
+
+## 25. Global fitting
+
+Parameters are split into shared and per-dataset ones; the combined vector is
+fitted by Levenberg–Marquardt to all points at once (weights as in §8), from the
+separate fits (shared parameters start at their mean). The global fit is tested
+against separate fits by the extra-sum-of-squares F-test with
+$\Delta\mathrm{df} = (m-1)\,k_\mathrm{shared}$ for $m$ datasets.
+
+## 26. Inverse prediction and standard addition
+
+Unknowns: $x_0$ solves $f(x_0) = \bar y_0$ (bisection within the calibrated
+range). Straight line:
+$s_{x_0} = \frac{s_{y/x}}{|b|}\sqrt{\frac1m + \frac1n + \frac{(\bar y_0-\bar y)^2}{b^2 S_{xx}}}$
+(Miller & Miller), $t$ with $n-2$ df; other models: delta method,
+$s_{x_0}^2 = (s^2/m + g^\mathsf{T} C g)/f'(x_0)^2$. Standard addition:
+$c = a/b$, $s_c = \frac{s_{y/x}}{|b|}\sqrt{\frac1n + \frac{\bar y^2}{b^2 S_{xx}}}$.
+
+## 27. Domain calculators
+
+Energy $E = 1239.84198/\lambda$ (eV, nm). $A = -\log_{10} T$. Kubelka–Munk
+$F(R) = (1-R)^2/(2R)$. Tauc: $(\alpha h\nu)^{1/r} = B(h\nu - E_g)$ with
+$r = 1/2, 2, 3/2, 3$; linear fit over the chosen (or steepest window with
+$R^2 \ge 0.99$) range, $E_g = -a/b$, $s_{E_g}$ by the delta method including
+the covariance of $a,b$. XRD: $d = \lambda/(2\sin\theta)$;
+$D = K\lambda/(\beta\cos\theta)$, $\beta = \sqrt{\beta_\mathrm{obs}^2 - \beta_\mathrm{inst}^2}$
+(rad), peaks by Gaussian least squares; Williamson–Hall
+$\beta\cos\theta = K\lambda/D + 4\varepsilon\sin\theta$. Stern–Volmer:
+$F_0/F = a + K_\mathrm{SV}[Q]$ (straight-line fit; $a \approx 1$ is reported as a check), $k_q = K_\mathrm{SV}/\tau_0$.
+Area: trapezoidal rule, optional linear baseline between the limits;
+centroid $\int x\,y\,dx / \int y\,dx$.
+
+## 28. Binary file formats
+
+Renishaw `.wdf`: little-endian blocks (4-character name, uid, 64-bit size);
+header `WDF1` (points per spectrum, count, laser wavenumber, title), `DATA`
+(float32 spectra), `XLST` (float32 X axis and unit), `ORGN` (float64 X/Y
+positions), `WMAP` (map size). Bruker OPUS: a directory of 12-byte entries
+from byte 24 (type, channel, text type, size in 4-byte words, offset); the
+spectrum block (type 15 AB, else 7 sample / 11 reference) is paired with its
+parameter block (type + 16) giving NPT, FXV, LXV and the scale CSF;
+$x_i = \mathrm{FXV} + (\mathrm{LXV}-\mathrm{FXV})\,i/(\mathrm{NPT}-1)$.
+Both readers were checked against independent implementations.
+
 ---
 
 ## Reporting checklist
@@ -589,6 +647,9 @@ For reproducibility, a methods section should state:
 9. For chemometrics: the region, number of components, distance and linkage
    (clustering), confidence level (outlier limits), and the reference spectra
    used for unmixing.
+10. For calibration: the model, the confidence level of bands and intervals,
+    replicates of the unknowns and any dilution; for global fits, which
+    parameters were shared.
 
 **File ▾ → Methods text** writes most of this from the settings in use.
 
@@ -597,6 +658,12 @@ For reproducibility, a methods section should state:
 ## References
 
 - Naik, R., & Srivastava, S. K. (2026). *RNSpectraX (Spectral Plotter and Analytics Suite)* (Version 3.4) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.23593680
+- Akaike, H. (1974). A new look at the statistical model identification. *IEEE Transactions on Automatic Control*, 19, 716–723; Hurvich, C. M. & Tsai, C.-L. (1989). *Biometrika*, 76, 297–307 (AICc).
+- Miller, J. N. & Miller, J. C. (2018). *Statistics and Chemometrics for Analytical Chemistry* (7th ed.). Pearson.
+- Tauc, J., Grigorovici, R. & Vancu, A. (1966). Optical properties and electronic structure of amorphous germanium. *physica status solidi (b)*, 15, 627–637.
+- Scherrer, P. (1918). *Nachr. Ges. Wiss. Göttingen*, 98–100; Williamson, G. K. & Hall, W. H. (1953). *Acta Metallurgica*, 1, 22–31.
+- Lakowicz, J. R. (2006). *Principles of Fluorescence Spectroscopy* (3rd ed.). Springer (Stern–Volmer).
+- Okabe, M. & Ito, K. (2008). Color Universal Design; Tol, P. (2021). Colour schemes, SRON/EPS/TN/09-002.
 - Whitaker, D. A. & Hayes, K. (2018). A simple algorithm for despiking Raman spectra. *Chemometrics and Intelligent Laboratory Systems*, 179, 82–84.
 - Savitzky, A. & Golay, M. J. E. (1964). Smoothing and differentiation of data by simplified least squares procedures. *Analytical Chemistry*, 36(8), 1627–1639.
 - Eilers, P. H. C. & Boelens, H. F. M. (2005). *Baseline correction with asymmetric least squares smoothing*. Leiden University Medical Centre report.

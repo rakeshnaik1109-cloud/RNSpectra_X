@@ -165,6 +165,16 @@
     rxTrack('restore-defaults');
   }
   window.rxRestoreDefaults = restoreDefaults;
+  // settings of a mode that differ from their defaults (for export headers and share links)
+  window.rxSettingsDiff = function (mode) {
+    var out = {};
+    modeRoot(mode).querySelectorAll('input[id], select[id], textarea[id]').forEach(function (el) {
+      if (!tracked(el) || DATA_ID.test(el.id) || el.type === 'hidden' || el.closest('#spectrumControls, #xyFileCards, #extraXYDatasets, .annot-toolbar')) return;
+      var d = defaultOf(el), now = val(el);
+      if (d !== now) out[el.id] = now;
+    });
+    return out;
+  };
 
   // ── Recipes: named sets of settings for one workspace (Raman or XY) ──
   // Only processing / analysis / style settings are stored — never data,
@@ -286,5 +296,59 @@
     }
     // start recording once the saved session has been restored
     setTimeout(function () { last = snapshot(); ready = true; updateButtons(); }, 300);
+    // a shared settings link (#s=…) is applied after that, as one undoable step
+    if (/^#s=/.test(location.hash)) setTimeout(function () { applyShareHash(location.hash.slice(3)); }, 600);
   });
+  window.addEventListener('hashchange', function () { if (/^#s=/.test(location.hash)) applyShareHash(location.hash.slice(3)); });
+
+  /* ---------- settings in a shareable link ----------
+     Only the settings that differ from the defaults are sent, compressed
+     (deflate) and base64url-encoded in the part after "#", which browsers do
+     not send to any server. Data files are never part of the link. */
+  function b64url(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64url(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; var s = atob(t), b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+  function pipe(bytes, Stream, fmt) { return new Response(new Blob([bytes]).stream().pipeThrough(new Stream(fmt))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  function encodeShare(obj) {
+    var raw = new TextEncoder().encode(JSON.stringify(obj));
+    if (typeof CompressionStream === 'undefined') return Promise.resolve('j' + b64url(raw));
+    return pipe(raw, CompressionStream, 'deflate-raw').then(function (z) { return 'z' + b64url(z); }, function () { return 'j' + b64url(raw); });
+  }
+  function decodeShare(code) {
+    var kind = code.charAt(0), bytes = unb64url(code.slice(1));
+    var p = kind === 'z' ? pipe(bytes, DecompressionStream, 'deflate-raw') : Promise.resolve(bytes);
+    return p.then(function (b) { return JSON.parse(new TextDecoder().decode(b)); });
+  }
+  window.rxShareLink = function () {
+    var mode = currentMode === 'xy' ? 'xy' : 'ocean';
+    var diff = window.rxSettingsDiff(mode);
+    encodeShare({ v: 1, m: mode, s: diff }).then(function (code) {
+      var url = location.href.replace(/#.*$/, '') + '#s=' + code;
+      var n = Object.keys(diff).length;
+      var done = function () { rxNotify('🔗 Link copied: it opens RNSpectraX in ' + modeName(mode) + ' mode with your ' + n + ' changed setting' + (n === 1 ? '' : 's') + '. Data files are not included.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { prompt('Copy this link:', url); });
+      else prompt('Copy this link:', url);
+      window.rxLastShareLink = url;
+      rxTrack('share-link');
+    });
+  };
+  function applyShareHash(code) {
+    decodeShare(code).then(function (o) {
+      if (!o || !o.s || (o.m !== 'xy' && o.m !== 'ocean')) throw new Error('bad link');
+      commit();
+      if ((currentMode === 'xy' ? 'xy' : 'ocean') !== o.m && typeof setMode === 'function') setMode(o.m);
+      var changes = {};
+      // settings of the shared mode: the link's values, everything else back to its default
+      modeRoot(o.m).querySelectorAll('input[id], select[id], textarea[id]').forEach(function (el) {
+        if (!tracked(el) || DATA_ID.test(el.id) || el.type === 'hidden' || el.closest('#spectrumControls, #xyFileCards, #extraXYDatasets, .annot-toolbar')) return;
+        var want = Object.prototype.hasOwnProperty.call(o.s, el.id) ? o.s[el.id] : defaultOf(el);
+        if (val(el) !== want) changes[el.id] = { from: val(el), to: want };
+      });
+      var n = Object.keys(changes).length;
+      if (n) { applySettings(changes, 'to'); push({ kind: 'settings', changes: changes, label: 'Shared link settings' }); }
+      history.replaceState(null, '', location.href.replace(/#.*$/, ''));
+      rxNotify('🔗 Settings from the shared link applied (' + Object.keys(o.s).length + ' changed from defaults). Load your data to use them; Ctrl+Z undoes it.');
+      rxTrack('share-link-open');
+    }).catch(function () { rxNotify('This settings link could not be read (it may be cut short).'); });
+  }
+  window.rxApplyShareHash = applyShareHash;
 })();

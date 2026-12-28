@@ -68,7 +68,7 @@ ever leaves the browser; if the service cannot be reached, the count stays hidde
 
 | Capability | Detail |
 |---|---|
-| File formats | Text exports from Ocean Optics, Horiba/LabSpec, Renishaw WiRE, Bruker and WITec; JCAMP-DX; binary Thermo/Galactic SPC; any 2-column text file |
+| File formats | Text exports from Ocean Optics, Horiba/LabSpec, Renishaw WiRE, Bruker and WITec; JCAMP-DX; binary Thermo/Galactic SPC; binary Renishaw WiRE `.wdf` (single spectra, series and maps); Bruker OPUS (`.0`, `.1`, …); any 2-column text file |
 | Despiking | Cosmic-ray removal that only treats narrow, isolated jumps as spikes, so strong sharp bands are preserved; Modified Z-score (interpolation) or Whitaker–Hayes (neighbour mean) repair |
 | Baseline correction | Linear (2-point), iterative polynomial (ModPoly), rubber band (lower convex hull), rolling ball, asymmetric least squares (ALS), with an optional overlay of the estimated baseline |
 | Smoothing | Moving average, Savitzky–Golay, Gaussian, median |
@@ -107,6 +107,11 @@ ever leaves the browser; if the service cannot be reached, the count stays hidde
 | Binding kinetics | 1:1 fits of SPR / LSPR / BLI sensorgrams: k<sub>obs</sub> per concentration, k<sub>a</sub>, k<sub>d</sub>, K<sub>D</sub> with errors, and a steady-state K<sub>D</sub> |
 | Fitting engine | Exact weighted least squares for linear-in-parameter models; Levenberg–Marquardt for non-linear models. Points are weighted by 1/σ² when Y-errors are given |
 | Fit reporting | Every parameter ± its standard error, plus R², adjusted R², residual sum of squares, reduced χ² (weighted fits), and derived quantities (time constant τ, FWHM, peak area) |
+| Fit statistics | 90/95/99 % confidence and prediction bands, a residual plot with the Durbin–Watson statistic, and **⚖ Compare models**: AICc, BIC, Akaike weights and nested F-tests |
+| Global fitting | Fit several datasets together with chosen parameters shared (e.g. one K or one lifetime), with an F-test against separate fits |
+| Calibration | Unknowns read back from the calibration curve with confidence intervals (replicates, dilution factor); standard addition |
+| Transforms & area | nm ↔ eV ↔ cm⁻¹, absorbance ↔ transmittance, Kubelka–Munk, log; Savitzky–Golay derivatives; area under the curve with a straight baseline, centroid and extremum |
+| Calculators | Tauc band gap (direct / indirect, optional Kubelka–Munk, automatic linear range); XRD d-spacing, Scherrer size and Williamson–Hall; Stern–Volmer K<sub>SV</sub> and k<sub>q</sub> |
 | Cross-file comparison | Finds maxima shared by all uploaded files and those unique to some |
 
 ### Figures and export
@@ -124,6 +129,14 @@ ever leaves the browser; if the service cannot be reached, the count stays hidde
   references.
 - Recipes: named sets of processing and plot settings that can be applied in
   one click, exported and shared.
+- All loaded files, processed with the current settings, as one `.zip` of
+  CSVs (folders by group); every CSV can start with `#` lines recording the
+  software, date, files, Methods text and changed settings.
+- A settings link (File menu) that opens the app with your settings; no data
+  are included.
+- Colour palettes in one click: Okabe–Ito and Tol (colour-blind safe),
+  viridis, greyscale and NPG-, AAAS- and Lancet-style journal colours.
+- A guided tour and sample datasets for first use.
 - Processed data as CSV (exactly what was plotted), fit reports as `.txt` and
   `.csv`, and PDF / `.txt` peak and comparison tables.
 - Project files (`.rnsx`) that save and reopen everything — data, settings,
