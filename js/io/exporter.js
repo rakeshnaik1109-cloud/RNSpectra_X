@@ -57,7 +57,7 @@ function downloadPlot() {
 
 // one line naming the software and how to cite it, for text and PDF reports
 function citationFooter() {
-  return "Generated with RNSpectraX v3.4. Cite as: " + (typeof RNSX_CITATION_APA !== "undefined" ? RNSX_CITATION_APA : "Naik, R., & Srivastava, S. K. (2026). RNSpectraX (Spectral Plotter and Analytics Suite) (Version 3.4). Zenodo. https://doi.org/10.5281/zenodo.23593680");
+  return "Generated with RNSpectraX v3.5. Cite as: " + (typeof RNSX_CITATION_APA !== "undefined" ? RNSX_CITATION_APA : "Naik, R., & Srivastava, S. K. (2026). RNSpectraX (Spectral Plotter and Analytics Suite) (Version 3.4). Zenodo. https://doi.org/10.5281/zenodo.23593680");
 }
 
 function downloadPeaksTxt() {

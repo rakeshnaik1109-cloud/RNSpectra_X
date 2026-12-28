@@ -18,7 +18,7 @@ It has two workspaces:
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23593680.svg)](https://doi.org/10.5281/zenodo.23593680)
 
-**Version 3.4** · **DOI:** [10.5281/zenodo.23593680](https://doi.org/10.5281/zenodo.23593680) · **Authors:** [Rakesh Naik](https://scholar.google.com/citations?user=xDMzlr0AAAAJ&hl=en "Google Scholar")<sup>1</sup>, Sachin Kumar Srivastava<sup>1,2</sup>
+**Version 3.5** · **DOI:** [10.5281/zenodo.23593680](https://doi.org/10.5281/zenodo.23593680) · **Authors:** [Rakesh Naik](https://scholar.google.com/citations?user=xDMzlr0AAAAJ&hl=en "Google Scholar")<sup>1</sup>, Sachin Kumar Srivastava<sup>1,2</sup>
 <sup>1</sup>Centre for Photonics and Quantum Communication Technology, IIT Roorkee ·
 <sup>2</sup>Department of Physics, IIT Roorkee
 © 2026 Rakesh Naik and Sachin Kumar Srivastava. All rights reserved.
@@ -70,7 +70,7 @@ ever leaves the browser; if the service cannot be reached, the count stays hidde
 |---|---|
 | File formats | Text exports from Ocean Optics, Horiba/LabSpec, Renishaw WiRE, Bruker and WITec; JCAMP-DX; binary Thermo/Galactic SPC; any 2-column text file |
 | Despiking | Cosmic-ray removal that only treats narrow, isolated jumps as spikes, so strong sharp bands are preserved; Modified Z-score (interpolation) or Whitaker–Hayes (neighbour mean) repair |
-| Baseline correction | Linear (2-point), iterative polynomial (ModPoly), rubber band (lower convex hull), rolling ball, asymmetric least squares (ALS), with an optional overlay of the estimated baseline |
+| Baseline correction | Linear (2-point), iterative polynomial (ModPoly), rubber band (lower convex hull), rolling ball, asymmetric least squares (ALS), arPLS, airPLS and SNIP peak clipping, with an optional overlay of the estimated baseline |
 | Smoothing | Moving average, Savitzky–Golay, Gaussian, median |
 | Normalisation | Max, min–max, area, vector, SNV (standard normal variate), or a chosen reference band (e.g. 1003 cm⁻¹ phenylalanine, 520.7 cm⁻¹ silicon); in XY mode the result can be scaled, e.g. to 0–100 |
 | Group statistics | Group averages and grand average with SD or SEM, drawn as capped bars or shaded bands, over the range shared by all spectra |
@@ -90,6 +90,8 @@ ever leaves the browser; if the service cannot be reached, the count stays hidde
 | SERS enhancement factor | Analytical EF from a SERS and a normal-Raman spectrum, corrected for concentration, laser power and acquisition time |
 | Raman / SERS maps | Heat maps of band height, area, ratio, total intensity or PC1 score from mapping files, with substrate uniformity (RSD) and the spectrum of any pixel |
 | Own reference library | Add measured standards to a personal library (kept in the browser, exportable) and identify against it together with RamanBiolib |
+| Classification | PCA–LDA or PLS-DA with stratified k-fold, leave-one-out or leave-one-sample-out cross-validation (the whole model refitted inside every fold): confusion matrix, accuracy, balanced accuracy, Cohen's κ, per-group sensitivity / specificity / precision / F1, ROC curves with AUC, accuracy vs number of components, permutation test, discriminating bands (LD loading or VIP) with assignments, and predictions for unlabelled spectra |
+| 2D correlation (2D-COS) | Synchronous and asynchronous maps of a concentration, time or temperature series (Noda), the bands that change most, and the sequence of their changes by Noda's rules |
 | Band libraries | Suggested assignments from a biological-tissue library or a subcellular (organelle) library — Nowakowska *et al.*, *Anal. Chem.* 2025 — or both; the library is cited in every report |
 
 ### ② XY plotting and fitting mode
@@ -140,6 +142,25 @@ a methods section. Step-by-step usage is in
 [`docs/USER_MANUAL.md`](docs/USER_MANUAL.md).
 
 ---
+
+## New in 3.5
+
+- **Classification with honest validation** (Analysis → *Classification*):
+  PCA–LDA and PLS-DA, validated by stratified k-fold, leave-one-out or
+  **leave-one-sample-out** cross-validation, so replicate spectra of one sample
+  never sit on both sides of a split. Centring, scaling, PCA/PLS and LDA are
+  refitted inside every fold. Reports a confusion matrix, accuracy, balanced
+  accuracy, Cohen's κ, per-group sensitivity, specificity, precision and F1,
+  ROC curves with AUC, accuracy against the number of components, an optional
+  label-permutation test, the discriminating bands (LDA loading or PLS VIP)
+  matched to the band library, and predictions for spectra in an *Unknown*
+  group. Results, CSV and Methods text with references, as for the other
+  tools.
+- **2D correlation spectroscopy** (Analysis → *2D correlation*): synchronous
+  and asynchronous maps of a perturbation series read from the group names,
+  the bands that change most, and which band changes first by Noda's rules.
+- **Three more baselines:** arPLS (no asymmetry parameter to tune), airPLS and
+  SNIP peak clipping, each with its Methods sentence and reference.
 
 ## New in 3.4
 
@@ -239,7 +260,7 @@ RNSpectra_X/
 │   ├── io/                  parser.js · fileLoader.js · exporter.js
 │   ├── processing/          despike.js · baseline.js · smoothing.js
 │   ├── plotting/            averaging.js · plotting.js · xyPlot.js · comparison.js
-│   ├── analysis/            peaks.js · fitting.js · resonance.js · identify.js
+│   ├── analysis/            peaks.js · fitting.js · resonance.js · identify.js · classify.js · cos2d.js · …
 │   └── ui/                  sidebar.js · layout.js · theme.js · session.js · workspaceExtras.js
 ├── data/                    Reference spectral library (RamanBiolib, ODbL) + licence
 ├── docs/

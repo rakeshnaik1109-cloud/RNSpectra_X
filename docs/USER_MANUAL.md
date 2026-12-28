@@ -1,7 +1,7 @@
 # RNSpectraX™ (Spectral Plotter and Analytics Suite) — User Manual
 
 **Authors:** [Rakesh Naik](https://scholar.google.com/citations?user=xDMzlr0AAAAJ&hl=en) and Sachin Kumar Srivastava
-**Version:** 3.4 (October 2026)
+**Version:** 3.5 (December 2026)
 
 > **How to cite:** Naik, R., & Srivastava, S. K. (2026). *RNSpectraX (Spectral Plotter and Analytics Suite)* (Version 3.4) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.23593680
 > BibTeX: see [§9](#9-citing-rnspectrax), or **File ▾ → 📑 Cite RNSpectraX** in the app.
@@ -38,7 +38,11 @@ order: despiking → baseline → smoothing → normalisation.
   at 5) sets how stiff the baseline is (raise it if the baseline climbs into
   broad bands) and **p** (start at 0.01) how tightly it hugs the bottom of the
   spectrum. ALS copes well with the curved fluorescence background of
-  biological samples. Turn on
+  biological samples. *arPLS* and *airPLS* work like ALS but set the weights
+  themselves, so only λ is needed; arPLS puts the baseline through the middle
+  of the noise rather than along its bottom. *SNIP* clips the bands away with
+  a window (in points) about as wide as the widest band, and copes with sharp
+  bends in the background. Turn on
   "Show Baseline Overlay" to check the estimated baseline against the raw data.
 * **Smoothing:** *Moving Average*, *Savitzky–Golay* (recommended: keeps band
   positions and heights), *Gaussian* (set σ in points) or *Median*. Keep the
@@ -127,7 +131,7 @@ RamanBiolib; choose the class *📚 My library only* to search only your own.
 **Manage / export…** lists, deletes, exports (`.json`) and imports references, so
 a library can be shared with colleagues or moved to another computer.
 
-### 2.6 Analysis — peak fitting, band ratios, PCA, difference spectra
+### 2.6 Analysis — peak fitting, band ratios, PCA, classification, 2D correlation
 **🔬 Analysis** works on the spectra exactly as processed for the plot. Pick a
 **Tool**; the result (table, plot, **↓ Results .csv**, **↓ Plot .png**) appears
 under the main plot.
@@ -194,6 +198,28 @@ under the main plot.
   intensity or the PC1 score and a colour scale, and press **🗺 Draw map**. The
   heat map is shown with the mean, SD and RSD (substrate uniformity), and the
   mean ± SD spectrum below it; click any pixel to see its spectrum.
+* **Classification (PCA–LDA / PLS-DA).** Give every spectrum its group in
+  ⑤ Per-File. Choose the model, the number of components, the validation and
+  the scaling, and press **🎯 Train & validate**. *Stratified k-fold* splits
+  the spectra into k folds with the same group proportions (the seed makes it
+  repeatable); *Leave-one-out* holds out one spectrum at a time; *Leave-one-
+  sample-out* holds out all replicates of one sample together, reading the
+  sample from the file label without its trailing number (`PatientA_01`,
+  `PatientA_02` → `PatientA`) — use it when you measured several spectra per
+  sample. The result gives the cross-validated accuracy, balanced accuracy and
+  Cohen's κ, a confusion matrix, per-group sensitivity, specificity, precision,
+  F1 and AUC, ROC curves, accuracy against the number of components, the
+  discriminating bands with their assignments (LD loading or PLS VIP), and a
+  score plot of the final model. Spectra in the group named under *Predict
+  group* (default `Unknown`) are not used for training and are classified at
+  the end. Tick *Permutation test* to get a p-value for the accuracy.
+* **2D correlation.** Name the groups by the perturbation value (`0`, `10 mM`,
+  `30 min`, `45 °C`) — or choose *File load order* — and press **◩ Correlate
+  series**. Replicates are averaged per step. The synchronous map shows bands
+  that change together (red: same direction; blue: opposite), the asynchronous
+  map bands that change out of step; the table lists the bands that change
+  most and, by Noda's rules, which one changes first. Baseline-correct and
+  smooth first.
 
 ---
 

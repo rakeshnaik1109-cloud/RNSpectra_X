@@ -157,6 +157,17 @@ const RNSX_CITATION_BIB = `@software{naik_rnspectrax_2026,
 const MT_REFS = {
   rnsx: RNSX_CITATION_APA,
   als: "Eilers, P. H. C. & Boelens, H. F. M. (2005). Baseline correction with asymmetric least squares smoothing. Leiden University Medical Centre report.",
+  arpls: "Baek, S.-J., Park, A., Ahn, Y.-J. & Choo, J. (2015). Baseline correction using asymmetrically reweighted penalized least squares smoothing. Analyst, 140(1), 250–257.",
+  airpls: "Zhang, Z.-M., Chen, S. & Liang, Y.-Z. (2010). Baseline correction using adaptive iteratively reweighted penalized least squares. Analyst, 135(5), 1138–1146.",
+  snip: "Ryan, C. G., Clayton, E., Griffin, W. L., Sie, S. H. & Cousens, D. R. (1988). SNIP, a statistics-sensitive background treatment for the quantitative analysis of PIXE spectra in geoscience applications. Nuclear Instruments and Methods in Physics Research B, 34(3), 396–402.",
+  morhac: "Morháč, M., Kliman, J., Matoušek, V., Veselský, M. & Turzo, I. (1997). Background elimination methods for multidimensional coincidence γ-ray spectra. Nuclear Instruments and Methods in Physics Research A, 401(1), 113–132.",
+  fisher: "Fisher, R. A. (1936). The use of multiple measurements in taxonomic problems. Annals of Eugenics, 7(2), 179–188.",
+  plsda: "Barker, M. & Rayens, W. (2003). Partial least squares for discrimination. Journal of Chemometrics, 17(3), 166–173.",
+  vip: "Wold, S., Sjöström, M. & Eriksson, L. (2001). PLS-regression: a basic tool of chemometrics. Chemometrics and Intelligent Laboratory Systems, 58(2), 109–130.",
+  auc: "Hanley, J. A. & McNeil, B. J. (1982). The meaning and use of the area under a receiver operating characteristic (ROC) curve. Radiology, 143(1), 29–36.",
+  perm: "Westerhuis, J. A., Hoefsloot, H. C. J., Smit, S., Vis, D. J., Smilde, A. K., van Velzen, E. J. J., van Duijnhoven, J. P. M. & van Dorsten, F. A. (2008). Assessment of PLSDA cross validation. Metabolomics, 4(1), 81–89.",
+  noda: "Noda, I. (1993). Generalized two-dimensional correlation method applicable to infrared, Raman, and other types of spectroscopy. Applied Spectroscopy, 47(9), 1329–1336.",
+  nodahilbert: "Noda, I. (2000). Determination of two-dimensional correlation spectra using the Hilbert transform. Applied Spectroscopy, 54(7), 994–999.",
   modpoly: "Lieber, C. A. & Mahadevan-Jansen, A. (2003). Automated method for subtraction of fluorescence from biological Raman spectra. Applied Spectroscopy, 57(11), 1363–1367.",
   sg: "Savitzky, A. & Golay, M. J. E. (1964). Smoothing and differentiation of data by simplified least squares procedures. Analytical Chemistry, 36(8), 1627–1639.",
   wh: "Whitaker, D. A. & Hayes, K. (2018). A simple algorithm for despiking Raman spectra. Chemometrics and Intelligent Laboratory Systems, 179, 82–84.",
@@ -181,7 +192,7 @@ function buildRamanMethods() {
   act.forEach(s => { const g = rtGroupOf(s); groups[g] = (groups[g] || 0) + 1; });
   const gNames = Object.keys(groups);
   const groupList = gNames.length > 1 ? ` (${gNames.map(g => `${g}, n = ${groups[g]}`).join("; ")})` : "";
-  parts.push(act.length === 1 ? "1 Raman spectrum was processed in RNSpectraX v3.4 (Naik & Srivastava, 2026)." : `${act.length} Raman spectra${groupList} were processed in RNSpectraX v3.4 (Naik & Srivastava, 2026).`);
+  parts.push(act.length === 1 ? "1 Raman spectrum was processed in RNSpectraX v3.5 (Naik & Srivastava, 2026)." : `${act.length} Raman spectra${groupList} were processed in RNSpectraX v3.5 (Naik & Srivastava, 2026).`);
   const sh = mtNum("rsShift");
   if (sh) parts.push(`The Raman shift axis was corrected by ${sh > 0 ? "+" : ""}${sh} cm⁻¹ using the ${mtNum("rsCalRef")} cm⁻¹ band of a reference spectrum.`);
   const lo = mtNum("xmin"), hi = mtNum("xmax");
@@ -191,6 +202,9 @@ function buildRamanMethods() {
   if (ds && ds !== "none") { steps.push(`cosmic-ray spikes were removed (${ds === "whitaker" ? "Whitaker–Hayes" : "modified z-score"} detection on the first difference, threshold ${mtNum("dsThresh")}, repair window ${mtNum("dsWin")} points)`); refs.add("wh"); }
   const bl = mtVal("baselineType");
   if (bl === "als") { steps.push(`the fluorescence background was removed by asymmetric least squares (λ = 10^${mtNum("blAlsLam")}, p = ${mtNum("blAlsP")})`); refs.add("als"); }
+  else if (bl === "arpls") { steps.push(`the fluorescence background was removed by asymmetrically reweighted penalized least squares (arPLS, λ = 10^${mtNum("blAlsLam")})`); refs.add("arpls"); }
+  else if (bl === "airpls") { steps.push(`the fluorescence background was removed by adaptive iteratively reweighted penalized least squares (airPLS, λ = 10^${mtNum("blAlsLam")}, second-difference penalty)`); refs.add("airpls"); }
+  else if (bl === "snip") { steps.push(`the background was removed by statistics-sensitive non-linear iterative peak clipping (SNIP, decreasing clipping window of ${mtNum("blSnipW")} points, LLS transform)`); refs.add("snip"); refs.add("morhac"); }
   else if (bl === "poly") { steps.push(`the fluorescence background was removed with an iterative modified polynomial fit (ModPoly, order ${mtNum("blParam1")})`); refs.add("modpoly"); }
   else if (bl === "rubberband") steps.push("the background was removed with a rubber-band (lower convex hull) baseline");
   else if (bl === "rolling_ball") steps.push(`the background was removed with a rolling-ball baseline (radius ${mtNum("blParam2")} points)`);
@@ -214,7 +228,7 @@ function buildXYMethods() {
   if (!ds.length) return null;
   const refs = new Set(), parts = [];
   const groups = [...new Set(ds.map(d => d.group).filter(Boolean))];
-  parts.push(`${mtPlural(ds.length, "dataset")}${groups.length ? ` in ${mtPlural(groups.length, "group")}` : ""} ${ds.length === 1 ? "was" : "were"} analysed in RNSpectraX v3.4 (Naik & Srivastava, 2026).`);
+  parts.push(`${mtPlural(ds.length, "dataset")}${groups.length ? ` in ${mtPlural(groups.length, "group")}` : ""} ${ds.length === 1 ? "was" : "were"} analysed in RNSpectraX v3.5 (Naik & Srivastava, 2026).`);
   const sm = smoothingSentence(mtVal("xySmoothType"), mtNum("xySmP1"), mtNum("xySmP2"), mtNum("xySmP1"));
   if (sm) { parts.push(`Data were ${sm.t}.`); if (sm.ref) refs.add(sm.ref); }
   const nm = normalisationSentence(mtVal("xyNorm"), mtNum("xyNormScale"));

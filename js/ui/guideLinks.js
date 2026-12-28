@@ -41,7 +41,7 @@
     var tool = document.getElementById('rtTool');
     if (tool) tool.addEventListener('change', function () {
       var link = document.querySelector('#oceanSecAnalysis .rx-guide-link');
-      var to = { peakfit: 'peakfit', ratio: 'ratio', pca: 'pca', diff: 'difference', outlier: 'outliers', hca: 'hca', unmix: 'unmix', track: 'track', ef: 'ef', map: 'map' }[tool.value];
+      var to = { peakfit: 'peakfit', ratio: 'ratio', pca: 'pca', diff: 'difference', outlier: 'outliers', hca: 'hca', unmix: 'unmix', track: 'track', ef: 'ef', map: 'map', classify: 'classify', cos2d: 'cos2d' }[tool.value];
       if (link && to) link.href = rxGuideUrl(to);
     });
   });

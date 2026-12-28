@@ -117,7 +117,7 @@
       y += 3;
     };
     para(R.title, 16, 'bold', 1);
-    para((R.mode === 'xy' ? 'XY analysis' : 'Raman / spectral analysis') + ' · ' + R.date + ' · RNSpectraX v3.4', 9, 'normal', 4);
+    para((R.mode === 'xy' ? 'XY analysis' : 'Raman / spectral analysis') + ' · ' + R.date + ' · RNSpectraX v3.5', 9, 'normal', 4);
     image(R.figure.src, R.figure.w, R.figure.h);
     R.blocks.forEach(function (b) {
       if (b.type === 'heading') { y += 2; para(b.text, 12, 'bold', 1); }
@@ -128,7 +128,7 @@
     if (R.methods) { y += 2; para('Methods', 12, 'bold', 1); para(R.methods, 9.5); }
     y += 2; para('References', 12, 'bold', 1); R.refs.forEach(function (r) { para('• ' + r, 8.5, 'normal', 0.5); });
     var pages = doc.getNumberOfPages();
-    for (var i = 1; i <= pages; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120); doc.text('RNSpectraX v3.4 — doi:10.5281/zenodo.23593680 — page ' + i + ' of ' + pages, M, 291); doc.setTextColor(0); }
+    for (var i = 1; i <= pages; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(120); doc.text('RNSpectraX v3.5 — doi:10.5281/zenodo.23593680 — page ' + i + ' of ' + pages, M, 291); doc.setTextColor(0); }
     doc.save('RNSpectraX_report.pdf');
   };
 
@@ -139,7 +139,7 @@
     rxTrack('report-word');
     var images = [], add = function (src) { images.push(src.split(',')[1]); return 'image' + String(images.length).padStart(3, '0') + '.png'; };
     var img = function (src, w, h) { var ww = Math.min(620, w), hh = Math.round(ww * h / w); return '<p align="center"><img src="' + add(src) + '" width="' + ww + '" height="' + hh + '"></p>'; };
-    var body = '<h1>' + esc(R.title) + '</h1><p class="sub">' + (R.mode === 'xy' ? 'XY analysis' : 'Raman / spectral analysis') + ' · ' + esc(R.date) + ' · RNSpectraX v3.4</p>' + img(R.figure.src, R.figure.w, R.figure.h);
+    var body = '<h1>' + esc(R.title) + '</h1><p class="sub">' + (R.mode === 'xy' ? 'XY analysis' : 'Raman / spectral analysis') + ' · ' + esc(R.date) + ' · RNSpectraX v3.5</p>' + img(R.figure.src, R.figure.w, R.figure.h);
     R.blocks.forEach(function (b) {
       if (b.type === 'heading') body += '<h2>' + esc(b.text) + '</h2>';
       else if (b.type === 'text') body += '<p>' + esc(b.text) + '</p>';

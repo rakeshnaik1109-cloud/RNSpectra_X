@@ -75,7 +75,7 @@ function rtResolveSpectrum(v) {
 
 function switchRamanTool() {
   const t = document.getElementById("rtTool").value;
-  ["peakfit", "ratio", "pca", "diff", "outlier", "hca", "unmix", "track", "ef", "map"].forEach(k => { const el = document.getElementById("rtPane_" + k); if (el) el.style.display = k === t ? "block" : "none"; });
+  ["peakfit", "ratio", "pca", "diff", "outlier", "hca", "unmix", "track", "ef", "map", "classify", "cos2d"].forEach(k => { const el = document.getElementById("rtPane_" + k); if (el) el.style.display = k === t ? "block" : "none"; });
   refreshRamanToolTargets();
 }
 

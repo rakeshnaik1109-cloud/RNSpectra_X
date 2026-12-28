@@ -107,6 +107,8 @@ footer{font-size:13px;color:var(--hint);border-top:1px solid var(--border);margi
   <a href="#track">Band tracking</a>
   <a href="#ef">SERS enhancement factor</a>
   <a href="#map">Raman / SERS maps</a>
+  <a href="#classify">Classification (PCA–LDA, PLS-DA)</a>
+  <a href="#cos2d">2D correlation (2D-COS)</a>
   <b>XY &amp; sensing</b>
   <a href="#xyfit">Curve fitting models</a>
   <a href="#fitstats">R², χ² and errors</a>
@@ -159,6 +161,8 @@ step did.</p>
 <tr><td>Measure the position, width and area of overlapping bands</td><td><a href="#peakfit">Peak fitting</a></td><td>Separates the envelope into bands with errors</td></tr>
 <tr><td>Show that two groups differ at one band</td><td><a href="#ratio">Band ratio + t-test</a></td><td>A number per spectrum and a p-value</td></tr>
 <tr><td>Show that groups differ over the whole spectrum</td><td><a href="#pca">PCA</a> and the <a href="#difference">difference spectrum</a></td><td>Unsupervised separation and where it comes from</td></tr>
+<tr><td>Tell groups apart and say how well a new spectrum would be assigned</td><td><a href="#classify">Classification</a> with leave-one-sample-out validation</td><td>Cross-validated accuracy, sensitivity, specificity and AUC</td></tr>
+<tr><td>Find which band changes first in a time / concentration series</td><td><a href="#cos2d">2D correlation</a></td><td>Synchronous and asynchronous maps, sequence of changes</td></tr>
 <tr><td>Calibrate a plasmonic (SPR/LSPR) sensor</td><td><a href="#resonance">Resonance tracking</a> + linear fit</td><td>Sensitivity, LOD and LOQ with uncertainties</td></tr>
 </table></div>
 
@@ -243,6 +247,9 @@ is much smoother than the bands</b>.</p>
 <tr><td><b>Rubber band</b></td><td>The lower convex hull — a rubber band stretched under the spectrum from below.</td><td>Convex backgrounds; no parameters.</td><td>Fails where the background bends upwards (concave).</td></tr>
 <tr><td><b>Rolling ball</b></td><td>A ball of radius r rolled along the underside: running minimum, then running maximum over ±r points.</td><td>Backgrounds with local bumps.</td><td>r must exceed the widest band (in points) or the band is eaten.</td></tr>
 <tr><td><b>ALS</b></td><td>A smooth curve fitted with very low weight wherever the data lie above it (see below).</td><td>Strong, curved fluorescence of biological / SERS samples. Usually the best default.</td><td>λ too small → follows broad bands; too large → misses curvature.</td></tr>
+<tr><td><b>arPLS</b></td><td>Like ALS, but each point's weight follows a smooth (logistic) function of how far it lies above the noise, measured from the residuals below the curve. No p to choose.</td><td>As ALS, when you do not want to tune p, or when ALS sits visibly below the noise.</td><td>Only λ to set; λ too small → follows broad bands.</td></tr>
+<tr><td><b>airPLS</b></td><td>Points above the curve get zero weight; points below get a weight that grows with each iteration, so the curve is pulled steadily into the noise.</td><td>Strong fluorescence with many bands; fast.</td><td>Can sit slightly low on very noisy data.</td></tr>
+<tr><td><b>SNIP</b></td><td>Peak clipping: each point is replaced by the mean of its neighbours p points away if that is lower, for p from the window down to 1, on a log-log-square-root scale.</td><td>Backgrounds with sharp curvature or steps that smoothers cannot follow; no stiffness to tune.</td><td>Window (in points) must exceed the widest band, or the band is clipped.</td></tr>
 </table></div>
 <h3>Asymmetric least squares (ALS) in detail</h3>
 <p>ALS finds the baseline $z$ that balances two wishes: stay close to the data, and be
@@ -254,6 +261,25 @@ means 10⁵). The trick is the asymmetric weight: points <i>above</i> the curren
 are updated and the system is solved again, so the curve sinks under the bands and hugs
 the bottom of the noise. <b>p</b> (typically 0.001–0.05) sets how tightly it hugs the
 bottom; smaller = lower.</p>
+<h3>arPLS and airPLS</h3>
+<p>Both minimise the same expression as ALS and differ only in how the weights $w_i$ are
+chosen after each pass. With residuals $d_i = y_i - z_i$:</p>
+<p><b>arPLS</b> (Baek <i>et al.</i>, 2015) takes the mean $m$ and standard deviation $s$ of
+the <i>negative</i> residuals — the noise under the baseline — and sets
+$$w_i = \frac{1}{1 + \exp\!\big(2\,(d_i - (2s - m))/s\big)}$$
+so a point a few noise-widths above the curve gets almost no weight and a point in the
+noise keeps weight ≈ 1. The baseline runs through the middle of the noise, not along its
+bottom. Iteration stops when the weights change by less than 0.1 %.</p>
+<p><b>airPLS</b> (Zhang <i>et al.</i>, 2010) sets $w_i = 0$ where $d_i \ge 0$ and
+$w_i = \exp\!\big(t\,|d_i| / |\textstyle\sum d^-|\big)$ where $d_i < 0$, with $t$ the
+iteration number, until the total negative residual is below 0.1 % of $\sum|y|$. A
+second-difference penalty is used here, as in ALS.</p>
+<h3>SNIP</h3>
+<p>SNIP (Ryan <i>et al.</i>, 1988) first compresses the intensities with
+$v = \ln(\ln(\sqrt{y+1}+1)+1)$, so tall bands do not dominate, then clips each point to
+the mean of its neighbours $p$ points away, $v_i \leftarrow \min\{v_i,\,(v_{i-p}+v_{i+p})/2\}$,
+for $p$ from the window width down to 1 (Morháč's decreasing window), and transforms back.
+Anything narrower than the window is clipped away; what remains is the background.</p>
 <div class="card tip"><b>Checking a baseline:</b> tick <i>Show Baseline Overlay</i>. A good
 baseline touches the spectrum between bands and never cuts through a band. After
 correction the regions without bands should sit near zero, not dip below it.</div>
@@ -603,6 +629,60 @@ on the first principal component (the dominant pattern of variation across the m
 pixel values, $\text{RSD} = 100\,\sigma/\bar y$ %; under about 10–20 % is usually called
 uniform. Click a pixel to see its spectrum. A normalised map shows changes in band
 <i>shape</i>; an unnormalised map also shows focus and laser-power variations.</p>
+
+<h2 id="classify">Classification (PCA–LDA and PLS-DA)</h2>
+<p>PCA and clustering show whether groups <i>look</i> different. A classifier answers the
+question a diagnostic study asks: <b>if I measure a new sample, how often will it be put in
+the right group?</b> The model is trained on spectra whose group you know, and tested on
+spectra it has not seen.</p>
+<h3>The two models</h3>
+<div class="tablewrap"><table>
+<tr><th>Model</th><th>How it works</th><th>Use it when</th></tr>
+<tr><td><b>PCA–LDA</b></td><td>PCA compresses each spectrum to a few scores; linear discriminant analysis (Fisher, 1936) then finds the directions in which the groups are furthest apart relative to their spread, and assigns a spectrum to the group with the highest posterior probability (equal priors).</td><td>Groups differ in the main patterns of variation; the classic Raman/SERS diagnostic pipeline.</td></tr>
+<tr><td><b>PLS-DA</b></td><td>Partial least squares regresses a 0/1 indicator for each group on the spectra (NIPALS, PLS2), choosing components that explain the group differences rather than the largest variance. A spectrum goes to the group with the largest predicted indicator.</td><td>The difference is small next to other variation (substrate, focus, sample-to-sample).</td></tr>
+</table></div>
+<h3>Honest validation</h3>
+<p>Accuracy measured on the training spectra is always optimistic. RNSpectraX reports only
+<b>cross-validated</b> numbers: the spectra are split into folds; each fold is predicted by a
+model whose centring, scaling, PCA or PLS and LDA were all fitted <i>without</i> it.</p>
+<ul>
+<li><b>Stratified k-fold</b> — each fold keeps the group proportions. Fast; a fixed seed makes it repeatable.</li>
+<li><b>Leave-one-out</b> — every spectrum is its own fold.</li>
+<li><b>Leave-one-sample-out</b> — all spectra of one sample are held out together. The sample is read from the file label without its trailing replicate number (<code>PatientA_01</code>, <code>PatientA_02</code> → <code>PatientA</code>). <b>Use this whenever you have several spectra per sample</b>: replicate spectra of one sample are nearly identical, so with k-fold a replicate in the training set "gives away" its twin in the test set and the accuracy is inflated.</li>
+</ul>
+<h3>Reading the results</h3>
+<ul>
+<li><b>Confusion matrix</b> — rows are the true groups, columns the predicted ones.</li>
+<li><b>Sensitivity</b> = TP/(TP+FN), <b>specificity</b> = TN/(TN+FP), <b>precision</b> = TP/(TP+FP), per group against the rest. <b>Balanced accuracy</b> is the mean sensitivity, which is not flattered by an unequal number of spectra per group; Cohen's κ corrects the accuracy for chance agreement.</li>
+<li><b>ROC curve and AUC</b> — sensitivity against 1 − specificity as the decision threshold moves, from the cross-validated scores; the area under it (AUC) is the probability that a random member of the group scores higher than a random non-member (Hanley &amp; McNeil, 1982). 0.5 is chance, 1 is perfect.</li>
+<li><b>Accuracy vs number of components</b> — if accuracy is already high with few components, prefer the smaller model; a model that needs many components to gain a little is likely fitting noise.</li>
+<li><b>Permutation test</b> — the group labels are shuffled many times and the whole cross-validation repeated; the p-value is the fraction of shuffles that do as well as the real labels (Westerhuis <i>et al.</i>, 2008).</li>
+<li><b>Discriminating bands</b> — for PCA–LDA the first discriminant loading mapped back onto the Raman shift axis; for PLS-DA the variable importance in projection (VIP; bands with VIP &gt; 1 matter). Each is matched to the band library.</li>
+</ul>
+<p>Spectra whose group is named <i>Unknown</i> (or the name under <b>Predict group</b>) are not
+used for training; the final model, fitted on all training spectra, predicts their group.</p>
+<div class="card tip"><b>Small studies:</b> with fewer than about 5 samples per group, any
+accuracy is a rough estimate. Report the validation scheme, the number of <i>samples</i>
+(not spectra), and confirm on an independent set measured on another day or substrate.</div>
+
+<h2 id="cos2d">2D correlation spectroscopy (2D-COS)</h2>
+<p>When spectra are measured along a perturbation — rising concentration, time,
+temperature, pH, applied potential — generalised 2D correlation (Noda, 1993) spreads the
+changes over a second axis to show <b>which bands change together</b> and <b>which change
+first</b>. Steps are ordered by the value in their group names and replicates are averaged.</p>
+<p>With dynamic spectra $\tilde y_j(\nu) = y_j(\nu) - \bar y(\nu)$ for the $m$ steps:</p>
+$$\Phi(\nu_1,\nu_2) = \frac{1}{m-1}\sum_{j}\tilde y_j(\nu_1)\,\tilde y_j(\nu_2), \qquad
+\Psi(\nu_1,\nu_2) = \frac{1}{m-1}\sum_{j}\sum_{k}\tilde y_j(\nu_1)\,N_{jk}\,\tilde y_k(\nu_2)$$
+<p>with the Hilbert–Noda matrix $N_{jk} = 1/(\pi(k-j))$ for $j \ne k$ and 0 on the diagonal
+(Noda, 2000).</p>
+<ul>
+<li><b>Synchronous map Φ</b> — the diagonal (autopeaks) marks the bands that change most. A positive cross peak: the two bands rise or fall together; negative: one rises while the other falls.</li>
+<li><b>Asynchronous map Ψ</b> — a cross peak appears only where two bands change <i>out of step</i>.</li>
+<li><b>Noda's rules</b> — if Φ(ν₁,ν₂) and Ψ(ν₁,ν₂) have the same sign, the change at ν₁ comes before the change at ν₂ along the perturbation; opposite signs, after; Ψ ≈ 0, together. The table lists the reading for every pair of autopeaks.</li>
+</ul>
+<div class="card tip"><b>Before you trust a sequence:</b> baseline-correct and smooth first —
+the asynchronous map amplifies noise and drift — use at least 5 steps, and check that the
+order repeats on a second series.</div>
 
 <!-- ═══════════════════ XY FIT ═══════════════════ -->
 <h2 id="xyfit">Curve fitting models (XY mode)</h2>

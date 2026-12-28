@@ -3,8 +3,9 @@ function updateBaselineParams() {
   const p1 = document.getElementById('blParam1Wrap'), p2 = document.getElementById('blParam2Wrap');
   const lx1 = document.getElementById('blLinX1Wrap'), lx2 = document.getElementById('blLinX2Wrap');
   p1.style.display = 'none'; p2.style.display = 'none'; lx1.style.display = 'none'; lx2.style.display = 'none';
-  const showAls = type === 'als' ? 'flex' : 'none';
-  ['blAlsLamWrap', 'blAlsPWrap'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = showAls; });
+  const pls = ['als', 'arpls', 'airpls'].includes(type);
+  const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? 'flex' : 'none'; };
+  show('blAlsLamWrap', pls); show('blAlsPWrap', type === 'als'); show('blSnipWrap', type === 'snip');
   if (type === 'poly') p1.style.display = 'flex';
   else if (type === 'rolling_ball') p2.style.display = 'flex';
   else if (type === 'linear') { lx1.style.display = 'flex'; lx2.style.display = 'flex'; }
@@ -24,6 +25,15 @@ function applyBaseline(x, y) {
     const lam = Math.pow(10, parseFloat(document.getElementById('blAlsLam').value) || 5);
     const p = Math.min(0.5, Math.max(1e-4, parseFloat(document.getElementById('blAlsP').value) || 0.01));
     const baseline = alsBaseline(y, lam, p); return { corrected: y.map((yi, i) => yi - baseline[i]), baseline };
+  }
+  if (type === 'arpls' || type === 'airpls') {
+    const lam = Math.pow(10, parseFloat(document.getElementById('blAlsLam').value) || 5);
+    const baseline = type === 'arpls' ? arplsBaseline(y, lam) : airplsBaseline(y, lam);
+    return { corrected: y.map((yi, i) => yi - baseline[i]), baseline };
+  }
+  if (type === 'snip') {
+    const baseline = snipBaseline(y, parseInt(document.getElementById('blSnipW').value) || 40);
+    return { corrected: y.map((yi, i) => yi - baseline[i]), baseline };
   }
   return { corrected: y, baseline: null };
 }
@@ -49,6 +59,88 @@ function alsBaseline(y, lam, p, maxIter = 15) {
     if (!changed) break;
   }
   return Array.from(z);
+}
+
+// Second-difference penalty D'D (pentadiagonal) as its three bands
+function secondDiffPenalty(n) {
+  const d0 = new Float64Array(n), d1 = new Float64Array(n - 1), d2 = new Float64Array(n - 2);
+  for (let i = 0; i < n - 2; i++) { d0[i] += 1; d0[i + 1] += 4; d0[i + 2] += 1; d1[i] -= 2; d1[i + 1] -= 2; d2[i] += 1; }
+  return { d0, d1, d2 };
+}
+// One weighted Whittaker smoother pass: (W + λD'D) z = W y
+function whittakerSolve(y, w, lam, P) {
+  return solvePentaSPD(Array.from(P.d0, (v, i) => w[i] + lam * v), Array.from(P.d1, v => lam * v), Array.from(P.d2, v => lam * v), y.map((v, i) => w[i] * v));
+}
+
+// Asymmetrically reweighted penalized least squares (arPLS; Baek, Park, Ahn &
+// Choo, Analyst 2015). Like ALS, but the weights follow a logistic function of
+// the residual d = y − z, set by the mean m and SD s of the negative residuals
+// (the noise under the baseline):  w = 1 / (1 + exp(2(d − (2s − m)) / s)).
+// Points well above the noise get w → 0, points in the noise w ≈ 1, so no
+// asymmetry parameter p is needed and the baseline sits in the middle of the
+// noise instead of at its bottom.
+function arplsBaseline(y, lam, maxIter = 50, ratio = 1e-3) {
+  const n = y.length; if (n < 5) return y.slice();
+  const P = secondDiffPenalty(n);
+  let w = new Float64Array(n).fill(1), z = new Float64Array(n);
+  for (let it = 0; it < maxIter; it++) {
+    z = whittakerSolve(y, w, lam, P);
+    let m = 0, k = 0; for (let i = 0; i < n; i++) { const d = y[i] - z[i]; if (d < 0) { m += d; k++; } }
+    if (k < 2) break;
+    m /= k; let s = 0; for (let i = 0; i < n; i++) { const d = y[i] - z[i]; if (d < 0) s += (d - m) ** 2; }
+    s = Math.sqrt(s / (k - 1)) || 1e-12;
+    let num = 0, den = 0; const nw = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const e = 2 * (y[i] - z[i] - (2 * s - m)) / s;
+      nw[i] = e > 700 ? 0 : 1 / (1 + Math.exp(e));
+      num += (nw[i] - w[i]) ** 2; den += w[i] ** 2;
+    }
+    w = nw;
+    if (Math.sqrt(num / (den || 1)) < ratio) break;
+  }
+  return Array.from(z);
+}
+
+// Adaptive iteratively reweighted penalized least squares (airPLS; Zhang, Chen
+// & Liang, Analyst 2010). Points above the current fit get weight 0; points
+// below get exp(t·|d|/|Σd⁻|), which grows with the iteration t, so the fit is
+// pulled steadily down into the noise. Stops when the total negative residual
+// falls below 0.1 % of Σ|y|. A second-difference penalty is used, as in ALS.
+function airplsBaseline(y, lam, maxIter = 30) {
+  const n = y.length; if (n < 5) return y.slice();
+  const P = secondDiffPenalty(n), absSum = y.reduce((a, v) => a + Math.abs(v), 0) || 1;
+  let w = new Float64Array(n).fill(1), z = new Float64Array(n);
+  for (let t = 1; t <= maxIter; t++) {
+    z = whittakerSolve(y, w, lam, P);
+    let dssn = 0, dMaxNeg = -Infinity;
+    for (let i = 0; i < n; i++) { const d = y[i] - z[i]; if (d < 0) { dssn += -d; if (d > dMaxNeg) dMaxNeg = d; } }
+    if (dssn < 1e-3 * absSum || !Number.isFinite(dMaxNeg)) break;
+    for (let i = 0; i < n; i++) { const d = y[i] - z[i]; w[i] = d >= 0 ? 0 : Math.min(1e12, Math.exp(t * (-d) / dssn)); }
+    // the two ends keep a weight so the system stays well-posed
+    const we = Math.min(1e12, Math.exp(t * Math.abs(dMaxNeg) / dssn)); w[0] = we; w[n - 1] = we;
+  }
+  return Array.from(z);
+}
+
+// Statistics-sensitive non-linear iterative peak clipping (SNIP; Ryan et al.,
+// Nucl. Instrum. Methods B 1988, with Morháč's decreasing clipping window).
+// In the log-log-square-root (LLS) domain, which compresses tall bands, each
+// point is clipped to the mean of its neighbours p points away, for p from the
+// window width down to 1. Bands narrower than the window are clipped away and
+// the smooth background remains. Width ≈ half the widest band, in points.
+function snipBaseline(y, width) {
+  const n = y.length; if (n < 3) return y.slice();
+  const off = Math.min(0, ...y);   // the LLS transform needs y ≥ 0
+  const lls = v => Math.log(Math.log(Math.sqrt(v - off + 1) + 1) + 1);
+  const inv = v => { const a = Math.exp(Math.exp(v) - 1) - 1; return a * a - 1 + off; };
+  let v = Float64Array.from(y, lls);
+  const m = Math.max(1, Math.min(width | 0, Math.floor((n - 1) / 2)));
+  for (let p = m; p >= 1; p--) {
+    const nx = v.slice();
+    for (let i = p; i < n - p; i++) { const a = (v[i - p] + v[i + p]) / 2; if (a < v[i]) nx[i] = a; }
+    v = nx;
+  }
+  return Array.from(v, inv);
 }
 
 // Solve A z = b for a symmetric positive-definite pentadiagonal A given by its

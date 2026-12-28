@@ -33,8 +33,8 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
-<link href="css/style.css?v=202612212201" rel="stylesheet"/>
-<link href="css/layout.css?v=202612212201" rel="stylesheet"/>
+<link href="css/style.css?v=202612281815" rel="stylesheet"/>
+<link href="css/layout.css?v=202612281815" rel="stylesheet"/>
 
 <style>
 /* Panel-specific fine-tuning that isn't (and shouldn't be) in the shared
@@ -245,10 +245,14 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                     <option value="rubberband">Rubber Band</option>
                     <option value="rolling_ball">Rolling Ball</option>
                     <option value="als">Asymmetric Least Squares (ALS)</option>
+                    <option value="arpls">arPLS (reweighted penalized LS, no p)</option>
+                    <option value="airpls">airPLS (adaptive reweighted penalized LS)</option>
+                    <option value="snip">SNIP (peak clipping)</option>
                   </select>
                 </div>
                 <div class="field" id="blAlsLamWrap" style="display:none"><label>Smoothness λ (log₁₀)</label><input type="number" id="blAlsLam" value="5" min="1" max="10" step="0.5" title="log10 of λ. Larger = stiffer, smoother baseline (typical 4–7)"/></div>
                 <div class="field" id="blAlsPWrap" style="display:none"><label>Asymmetry p</label><input type="number" id="blAlsP" value="0.01" min="0.0001" max="0.5" step="0.001" title="Weight given to points above the baseline (typical 0.001–0.05). Smaller = baseline hugs the bottom of the spectrum"/></div>
+                <div class="field" id="blSnipWrap" style="display:none"><label>Clipping window (pts)</label><input type="number" id="blSnipW" value="40" min="2" max="1000" title="About the full width of the widest band, in data points. Larger = flatter, lower baseline"/></div>
                 <div class="field" id="blParam1Wrap" style="display:none"><label id="blParam1Label">Poly Order</label><input type="number" id="blParam1" value="3" min="1" max="10"/></div>
                 <div class="field" id="blParam2Wrap" style="display:none"><label id="blParam2Label">Ball Radius (pts)</label><input type="number" id="blParam2" value="50" min="5" max="500"/></div>
                 <div class="field" id="blLinX1Wrap"  style="display:none"><label>Start X (cm⁻¹)</label><input type="number" id="blLinX1" value="400"/></div>
@@ -811,6 +815,8 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                   <option value="track">Band tracking vs concentration / time</option>
                   <option value="ef">SERS enhancement factor</option>
                   <option value="map">Raman / SERS map</option>
+                  <option value="classify">Classification (PCA–LDA / PLS-DA, cross-validated)</option>
+                  <option value="cos2d">2D correlation (synchronous / asynchronous)</option>
                 </select>
               </div>
 
@@ -937,6 +943,37 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
                   <div class="field"><label>Time reference (s)</label><input type="number" id="rtEfTr" value="1" step="any"/></div>
                 </div>
                 <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runSersEF()">✴ Calculate EF</button>
+              </div>
+
+              <div id="rtPane_classify" style="display:none;margin-top:10px;">
+                <div class="info-box">Trains a classifier on your groups (e.g. healthy vs infected) and tells you, by cross-validation, how often a spectrum it has <i>not</i> seen would be assigned to the right group — with a confusion matrix, sensitivity, specificity, ROC/AUC and the bands that separate the groups. Spectra in the group named under <b>Predict group</b> are left out of training and classified at the end.</div>
+                <div class="grid">
+                  <div class="field"><label>Model</label><select id="rtClsModel" onchange="document.getElementById('rtClsA').value=this.value==='plsda'?3:5"><option value="pcalda" selected>PCA–LDA</option><option value="plsda">PLS-DA</option></select></div>
+                  <div class="field"><label>Components</label><input type="number" id="rtClsA" value="5" min="1" max="20" title="Principal components (PCA–LDA) or latent variables (PLS-DA). The accuracy-vs-components plot shows whether fewer would do"/></div>
+                  <div class="field"><label>Validation</label><select id="rtClsCv" onchange="document.getElementById('rtClsKWrap').style.display=this.value==='kfold'?'':'none'"><option value="kfold" selected>Stratified k-fold</option><option value="loo">Leave-one-out</option><option value="sample">Leave-one-sample-out</option></select></div>
+                  <div class="field" id="rtClsKWrap"><label>Folds k</label><input type="number" id="rtClsK" value="5" min="2" max="20"/></div>
+                  <div class="field"><label>Scaling</label><select id="rtClsScale"><option value="none" selected>Mean-centre</option><option value="auto">Autoscale (unit variance)</option></select></div>
+                  <div class="field"><label>Predict group</label><input type="text" id="rtClsUnknown" value="Unknown" title="Spectra whose group has this name are not used for training; the final model predicts their group"/></div>
+                  <div class="field"><label>Region from (blank = all)</label><input type="number" id="rtClsLo" step="any"/></div>
+                  <div class="field"><label>Region to</label><input type="number" id="rtClsHi" step="any"/></div>
+                  <div class="field"><label>Random seed</label><input type="number" id="rtClsSeed" value="1" min="1" step="1" title="Fixes how spectra are dealt into folds and shuffled, so a result can be reproduced exactly"/></div>
+                  <div class="field"><label>Permutations</label><input type="number" id="rtClsPermN" value="100" min="10" max="1000" step="10"/></div>
+                </div>
+                <div class="toggles" style="margin-top:8px;"><label class="toggle-item" title="Shuffle the group labels many times and redo the whole cross-validation: the p-value is how often chance does as well as your groups"><input type="checkbox" id="rtClsPerm">Permutation test (significance of the accuracy)</label></div>
+                <button class="btn btn-primary btn-sm" id="rtClsRun" style="margin-top:10px;width:100%;" onclick="runClassifier()">🎯 Train &amp; validate</button>
+              </div>
+
+              <div id="rtPane_cos2d" style="display:none;margin-top:10px;">
+                <div class="info-box">Two-dimensional correlation of a series measured under a perturbation (concentration, time, temperature, pH). The <b>synchronous</b> map shows which bands change together; the <b>asynchronous</b> map, read with Noda's rules, which band changes first. Name each group by its value (e.g. 0, 10, 20 min) — replicates are averaged.</div>
+                <div class="grid">
+                  <div class="field"><label>Series order</label><select id="rtCosOrder"><option value="group" selected>Value in group name</option><option value="file">File load order</option></select></div>
+                  <div class="field"><label>Reference</label><select id="rtCosRef"><option value="mean" selected>Mean spectrum</option><option value="first">First step</option><option value="zero">None</option></select></div>
+                  <div class="field"><label>Perturbation</label><input type="text" id="rtCosXName" value="Concentration" onchange="renderCos2d()"/></div>
+                  <div class="field"><label>Map points</label><input type="number" id="rtCosPts" value="300" min="50" max="600" step="50" title="The region is resampled to at most this many points so the maps stay quick"/></div>
+                  <div class="field"><label>Region from (blank = all)</label><input type="number" id="rtCosLo" step="any"/></div>
+                  <div class="field"><label>Region to</label><input type="number" id="rtCosHi" step="any"/></div>
+                </div>
+                <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;" onclick="runCos2d()">◩ Correlate series</button>
               </div>
 
               <div id="rtPane_map" style="display:none;margin-top:10px;">
@@ -1799,7 +1836,7 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
         </div>
 
       </div></div></div><footer class="app-footer">
-    <strong>RNSpectraX™ (Spectral Plotter and Analytics Suite) v3.4</strong> — <a href="https://scholar.google.com/citations?user=xDMzlr0AAAAJ&hl=en" target="_blank" rel="noopener noreferrer" title="Rakesh Naik on Google Scholar">Rakesh Naik</a> &amp; Sachin Kumar Srivastava,
+    <strong>RNSpectraX™ (Spectral Plotter and Analytics Suite) v3.5</strong> — <a href="https://scholar.google.com/citations?user=xDMzlr0AAAAJ&hl=en" target="_blank" rel="noopener noreferrer" title="Rakesh Naik on Google Scholar">Rakesh Naik</a> &amp; Sachin Kumar Srivastava,
     Centre for Photonics and Quantum Communication Technology, IIT Roorkee.<br/>
     Every calculation runs in this browser tab; no spectrum is uploaded anywhere.
     · <a href="#" onclick="showCitation();return false;" title="APA and BibTeX for RNSpectraX">How to cite</a> (<a href="https://doi.org/10.5281/zenodo.23593680" target="_blank" rel="noopener noreferrer" title="Zenodo archive of RNSpectraX v3.4">DOI 10.5281/zenodo.23593680</a>)
@@ -1815,51 +1852,53 @@ document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();
     <span data-visit-counter="/RNSpectra_X/" hidden title="Visitors to RNSpectraX (GoatCounter)"> · <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-2px"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/></svg> <span data-count></span> visitors</span>
   </footer></div>
 
-</div><script src="js/config.js?v=202612212201"></script>
-<script src="js/core/state.js?v=202612212201"></script>
-<script src="js/core/utils.js?v=202612212201"></script>
-<script src="js/core/advancedLayout.js?v=202612212201"></script>
-<script src="js/ui/axisTitleDrag.js?v=202612212201"></script>
-<script src="js/ui/annotations.js?v=202612212201"></script>
-<script src="js/io/parser.js?v=202612212201"></script>
-<script src="js/io/fileLoader.js?v=202612212201"></script>
-<script src="js/io/exporter.js?v=202612212201"></script>
-<script src="js/io/bridge.js?v=202612212201"></script>
+</div><script src="js/config.js?v=202612281815"></script>
+<script src="js/core/state.js?v=202612281815"></script>
+<script src="js/core/utils.js?v=202612281815"></script>
+<script src="js/core/advancedLayout.js?v=202612281815"></script>
+<script src="js/ui/axisTitleDrag.js?v=202612281815"></script>
+<script src="js/ui/annotations.js?v=202612281815"></script>
+<script src="js/io/parser.js?v=202612281815"></script>
+<script src="js/io/fileLoader.js?v=202612281815"></script>
+<script src="js/io/exporter.js?v=202612281815"></script>
+<script src="js/io/bridge.js?v=202612281815"></script>
 
-<script src="js/processing/despike.js?v=202612212201"></script>
-<script src="js/processing/baseline.js?v=202612212201"></script>
-<script src="js/processing/spectralExtras.js?v=202612212201"></script>
-<script src="js/processing/smoothing.js?v=202612212201"></script>
-<script src="js/plotting/averaging.js?v=202612212201"></script>
-<script src="js/plotting/plotting.js?v=202612212201"></script>
-<script src="js/plotting/panels.js?v=202612212201"></script>
-<script src="js/plotting/xyPlot.js?v=202612212201"></script>
-<script src="js/plotting/comparison.js?v=202612212201"></script>
-<script src="js/analysis/peaks.js?v=202612212201"></script>
-<script src="js/analysis/fitting.js?v=202612212201"></script>
-<script src="js/analysis/resonance.js?v=202612212201"></script>
-<script src="js/analysis/stats.js?v=202612212201"></script>
-<script src="js/analysis/ramanTools.js?v=202612212201"></script>
-<script src="js/analysis/chemometrics.js?v=202612212201"></script>
-<script src="js/analysis/ramanTools2.js?v=202612212201"></script>
-<script src="js/analysis/ramanMap.js?v=202612212201"></script>
-<script src="js/analysis/kinetics.js?v=202612212201"></script>
-<script src="js/analysis/userLibrary.js?v=202612212201"></script>
-<script src="js/analysis/identify.js?v=202612212201"></script>
-<script src="js/ui/sidebar.js?v=202612212201"></script>
-<script src="js/ui/layout.js?v=202612212201"></script>
-<script src="js/ui/theme.js?v=202612212201"></script>
-<script src="js/ui/workspaceExtras.js?v=202612212201"></script>
-<script src="js/ui/project.js?v=202612212201"></script>
-<script src="js/ui/resultTabs.js?v=202612212201"></script>
-<script src="js/ui/stepGuide.js?v=202612212201"></script>
-<script src="js/ui/undoHistory.js?v=202612212201"></script>
-<script src="js/ui/guideLinks.js?v=202612212201"></script>
-<script src="js/ui/figureComposer.js?v=202612212201"></script>
-<script src="js/ui/report.js?v=202612212201"></script>
-<script src="js/ui/session.js?v=202612212201"></script>
-<script src="js/io/presence.js?v=202612212201"></script>
-<script src="js/app.js?v=202612212201"></script>
+<script src="js/processing/despike.js?v=202612281815"></script>
+<script src="js/processing/baseline.js?v=202612281815"></script>
+<script src="js/processing/spectralExtras.js?v=202612281815"></script>
+<script src="js/processing/smoothing.js?v=202612281815"></script>
+<script src="js/plotting/averaging.js?v=202612281815"></script>
+<script src="js/plotting/plotting.js?v=202612281815"></script>
+<script src="js/plotting/panels.js?v=202612281815"></script>
+<script src="js/plotting/xyPlot.js?v=202612281815"></script>
+<script src="js/plotting/comparison.js?v=202612281815"></script>
+<script src="js/analysis/peaks.js?v=202612281815"></script>
+<script src="js/analysis/fitting.js?v=202612281815"></script>
+<script src="js/analysis/resonance.js?v=202612281815"></script>
+<script src="js/analysis/stats.js?v=202612281815"></script>
+<script src="js/analysis/ramanTools.js?v=202612281815"></script>
+<script src="js/analysis/chemometrics.js?v=202612281815"></script>
+<script src="js/analysis/ramanTools2.js?v=202612281815"></script>
+<script src="js/analysis/ramanMap.js?v=202612281815"></script>
+<script src="js/analysis/kinetics.js?v=202612281815"></script>
+<script src="js/analysis/userLibrary.js?v=202612281815"></script>
+<script src="js/analysis/identify.js?v=202612281815"></script>
+<script src="js/analysis/classify.js?v=202612281815"></script>
+<script src="js/analysis/cos2d.js?v=202612281815"></script>
+<script src="js/ui/sidebar.js?v=202612281815"></script>
+<script src="js/ui/layout.js?v=202612281815"></script>
+<script src="js/ui/theme.js?v=202612281815"></script>
+<script src="js/ui/workspaceExtras.js?v=202612281815"></script>
+<script src="js/ui/project.js?v=202612281815"></script>
+<script src="js/ui/resultTabs.js?v=202612281815"></script>
+<script src="js/ui/stepGuide.js?v=202612281815"></script>
+<script src="js/ui/undoHistory.js?v=202612281815"></script>
+<script src="js/ui/guideLinks.js?v=202612281815"></script>
+<script src="js/ui/figureComposer.js?v=202612281815"></script>
+<script src="js/ui/report.js?v=202612281815"></script>
+<script src="js/ui/session.js?v=202612281815"></script>
+<script src="js/io/presence.js?v=202612281815"></script>
+<script src="js/app.js?v=202612281815"></script>
 <script>if (window.RNPresence && !navigator.webdriver) RNPresence.bind('rnspectrax', { track: true });</script>
 
 <script>

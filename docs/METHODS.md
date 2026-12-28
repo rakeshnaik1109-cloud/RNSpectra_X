@@ -126,6 +126,35 @@ each pass is an $O(n)$ banded Cholesky solve. λ is entered as $\log_{10}\lambda
 per sample point, so a spectrum with a finer point spacing needs a larger λ
 for the same stiffness.
 
+### arPLS
+
+Asymmetrically reweighted penalized least squares (Baek *et al.*, 2015)
+minimises the same expression as ALS. After each solve, with residuals
+$d_i = y_i - z_i$ and $m$, $s$ the mean and standard deviation of the negative
+residuals,
+
+$$w_i = \left[1 + \exp\!\big(2\,(d_i - (2s - m))/s\big)\right]^{-1}.$$
+
+Iteration stops when $\lVert w^{(t+1)} - w^{(t)}\rVert / \lVert w^{(t)}\rVert < 10^{-3}$
+(at most 50 passes). Only λ is set (same $\log_{10}$ field as ALS).
+
+### airPLS
+
+Adaptive iteratively reweighted penalized least squares (Zhang *et al.*, 2010)
+with a second-difference penalty: at iteration $t$, $w_i = 0$ where
+$d_i \ge 0$ and $w_i = \exp\!\big(t\,|d_i| / \sum_{d_k<0}|d_k|\big)$ where
+$d_i < 0$; the two end points keep $\exp(t\,|\max d^-| / \sum|d^-|)$. Stops when
+$\sum_{d_k<0}|d_k| < 10^{-3}\sum|y|$ (at most 30 passes).
+
+### SNIP
+
+Statistics-sensitive non-linear iterative peak clipping (Ryan *et al.*, 1988)
+with a decreasing clipping window (Morháč *et al.*, 1997). With
+$v = \ln(\ln(\sqrt{y - y_0 + 1} + 1) + 1)$ ($y_0 = \min(0, \min y)$), for
+$p = m, m-1, \dots, 1$:
+$v_i \leftarrow \min\{v_i,\ (v_{i-p} + v_{i+p})/2\}$, then the transform is
+inverted. $m$ (points) should be about the full width of the widest band.
+
 ---
 
 ## 3. Smoothing
@@ -560,7 +589,61 @@ dissociation fits; $K_D = k_d/k_a$ with
 $\sigma_{K_D}/K_D = \sqrt{(\sigma_{k_d}/k_d)^2 + (\sigma_{k_a}/k_a)^2}$.
 Steady state: $R_\mathrm{eq} = R_\mathrm{max}C/(K_D + C)$.
 
-## 23. Custom equations
+## 23. Classification (PCA–LDA, PLS-DA)
+
+Spectra are interpolated onto the first spectrum's points in the chosen
+region. Spectra in the group named under *Predict group* are excluded from
+training. **Validation:** stratified k-fold (members of each group shuffled
+with a seeded mulberry32 generator and dealt round the folds), leave-one-out,
+or leave-one-sample-out (sample = file label without a trailing replicate
+index after `_ - . #` or a space, or in parentheses). In every fold the column
+means (and SDs, when autoscaling), the PCA or PLS model and the LDA are fitted
+on the training rows only and applied to the held-out rows.
+
+**PCA–LDA.** PCA via the eigenvectors of the $n\times n$ Gram matrix of the
+centred training spectra; the first $A$ scores
+($A \le n_\mathrm{train} - C$) feed a linear discriminant with pooled
+within-group covariance $S = \sum_c\sum_{i\in c}(t_i-\mu_c)(t_i-\mu_c)^\top/(n-C)$
+(plus $10^{-9}\,\mathrm{tr}(S)/A$ on the diagonal) and equal priors:
+$\delta_c(t) = t^\top S^{-1}\mu_c - \tfrac12\mu_c^\top S^{-1}\mu_c$,
+posterior $= \mathrm{softmax}(\delta)$. Discriminant directions are the
+eigenvectors of $S^{-1}B$ (between-group scatter $B$), computed via the
+Cholesky factor of $S$; the LD loading spectrum is
+$\sum_a w_a\,\mathbf{p}_a$ over the PCA loadings $\mathbf{p}_a$.
+
+**PLS-DA.** NIPALS PLS2 of the centred (or autoscaled) spectra on centred
+one-hot indicators; $B_A = W_A(P_A^\top W_A)^{-1}Q_A^\top$; class = argmax of
+$\hat y = \bar y + z^\top B_A$. VIP:
+$\mathrm{VIP}_j = \sqrt{p\sum_a \mathrm{SSY}_a w_{ja}^2 / \sum_a \mathrm{SSY}_a}$
+with $\mathrm{SSY}_a = (t_a^\top t_a)(q_a^\top q_a)$ (Wold *et al.*, 2001).
+
+**Metrics** from the pooled cross-validated predictions: accuracy, balanced
+accuracy (mean per-group sensitivity), Cohen's $\kappa$, per-group
+sensitivity, specificity, precision and F1 (one-vs-rest), and ROC curves from
+the cross-validated posterior (PCA–LDA) or predicted indicator (PLS-DA) with
+AUC by the trapezoidal rule (equal to the Mann–Whitney statistic). CV accuracy
+is also computed for $1\dots A_\mathrm{max}$ components in the same folds.
+**Permutation test:** labels (per sample, in leave-one-sample-out) are shuffled
+and the complete cross-validation repeated; $p = (k+1)/(N+1)$ with $k$ the
+number of shuffles whose balanced accuracy reaches the observed one
+(Westerhuis *et al.*, 2008). At most 30 s are spent; the number actually run is
+reported.
+
+## 24. Two-dimensional correlation (2D-COS)
+
+Steps are ordered by the value in their group names (or by load order) and
+replicates averaged; the region is resampled to at most $N$ evenly spaced
+points. Dynamic spectra $\tilde y_j = y_j - r$ with $r$ the mean spectrum, the
+first step, or zero. Synchronous
+$\Phi = \tilde Y^\top\tilde Y/(m-1)$; asynchronous
+$\Psi = \tilde Y^\top N\tilde Y/(m-1)$ with the Hilbert–Noda matrix
+$N_{jk} = 1/(\pi(k-j))$, $N_{jj} = 0$ (Noda, 1993, 2000). Autopeaks are local
+maxima of $\Phi(\nu,\nu)$ above 5 % of the largest, at least 12 cm⁻¹ apart
+(top 6). For each pair, the change at $\nu_1$ precedes the change at $\nu_2$
+when $\Phi(\nu_1,\nu_2)\Psi(\nu_1,\nu_2) > 0$, follows it when $< 0$, and
+is simultaneous when $|\Psi| \le 0.05\max|\Psi|$.
+
+## 25. Custom equations
 
 The typed expression is tokenised and parsed by a recursive-descent parser
 that accepts only numbers, $x$, parameter names, $+\,-\,\times\,/\,$^ and
@@ -579,7 +662,7 @@ Uncertainties as in §8.
 For reproducibility, a methods section should state:
 
 1. Despiking method, threshold, and repair window.
-2. Baseline method, and its order (ModPoly), radius (rolling ball) or λ and p (ALS).
+2. Baseline method, and its order (ModPoly), radius (rolling ball), λ and p (ALS), λ (arPLS, airPLS) or clipping window (SNIP).
 3. Smoothing filter, window length, and polynomial order.
 4. Normalisation basis (and the reference band, if used).
 5. Number of replicates per group, and whether bands are SD or SEM.
@@ -589,6 +672,9 @@ For reproducibility, a methods section should state:
 9. For chemometrics: the region, number of components, distance and linkage
    (clustering), confidence level (outlier limits), and the reference spectra
    used for unmixing.
+10. For classification: the model and number of components, the validation
+    scheme (and how samples were defined), accuracy, balanced accuracy,
+    sensitivity, specificity and AUC, and the permutation p-value.
 
 **File ▾ → Methods text** writes most of this from the settings in use.
 
@@ -615,3 +701,14 @@ For reproducibility, a methods section should state:
 - Le Ru, E. C., Blackie, E., Meyer, M. & Etchegoin, P. G. (2007). Surface enhanced Raman scattering enhancement factors: a comprehensive study. *Journal of Physical Chemistry C*, 111(37), 13794–13803.
 - Karlsson, R., Michaelsson, A. & Mattsson, L. (1991). Kinetic analysis of monoclonal antibody-antigen interactions with a new biosensor based analytical system. *Journal of Immunological Methods*, 145(1–2), 229–240.
 - Abramowitz, M. & Stegun, I. A. (1964). *Handbook of Mathematical Functions*. National Bureau of Standards.
+- Baek, S.-J., Park, A., Ahn, Y.-J. & Choo, J. (2015). Baseline correction using asymmetrically reweighted penalized least squares smoothing. *Analyst*, 140(1), 250–257.
+- Zhang, Z.-M., Chen, S. & Liang, Y.-Z. (2010). Baseline correction using adaptive iteratively reweighted penalized least squares. *Analyst*, 135(5), 1138–1146.
+- Ryan, C. G., Clayton, E., Griffin, W. L., Sie, S. H. & Cousens, D. R. (1988). SNIP, a statistics-sensitive background treatment for the quantitative analysis of PIXE spectra in geoscience applications. *Nuclear Instruments and Methods in Physics Research B*, 34(3), 396–402.
+- Morháč, M., Kliman, J., Matoušek, V., Veselský, M. & Turzo, I. (1997). Background elimination methods for multidimensional coincidence γ-ray spectra. *Nuclear Instruments and Methods in Physics Research A*, 401(1), 113–132.
+- Fisher, R. A. (1936). The use of multiple measurements in taxonomic problems. *Annals of Eugenics*, 7(2), 179–188.
+- Barker, M. & Rayens, W. (2003). Partial least squares for discrimination. *Journal of Chemometrics*, 17(3), 166–173.
+- Wold, S., Sjöström, M. & Eriksson, L. (2001). PLS-regression: a basic tool of chemometrics. *Chemometrics and Intelligent Laboratory Systems*, 58(2), 109–130.
+- Hanley, J. A. & McNeil, B. J. (1982). The meaning and use of the area under a receiver operating characteristic (ROC) curve. *Radiology*, 143(1), 29–36.
+- Westerhuis, J. A., Hoefsloot, H. C. J., Smit, S., Vis, D. J., Smilde, A. K., van Velzen, E. J. J., van Duijnhoven, J. P. M. & van Dorsten, F. A. (2008). Assessment of PLSDA cross validation. *Metabolomics*, 4(1), 81–89.
+- Noda, I. (1993). Generalized two-dimensional correlation method applicable to infrared, Raman, and other types of spectroscopy. *Applied Spectroscopy*, 47(9), 1329–1336.
+- Noda, I. (2000). Determination of two-dimensional correlation spectra using the Hilbert transform. *Applied Spectroscopy*, 54(7), 994–999.
